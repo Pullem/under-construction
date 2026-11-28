@@ -178,6 +178,21 @@ def build_media_tab(view, name, prefix, is_video):
 		setattr(view, f"{prefix}_btn_{mode}", btn)
 		analysis_toolbar.addWidget(btn, 1 if not is_video else 0)
 
+		# ELA-Qualitäts-Regler direkt neben dem ELA-Button
+		if not is_video and mode == "ela":
+			analysis_toolbar.addWidget(QLabel("ELA-Qualität:"))
+			ela_quality = QComboBox()
+			ela_quality.addItem("70", 70)
+			ela_quality.addItem("75", 75)
+			ela_quality.addItem("80", 80)
+			ela_quality.addItem("85", 85)
+			ela_quality.addItem("90", 90)
+			ela_quality.addItem("95", 95)
+			ela_quality.setCurrentIndex(3)  # Standard: 85
+			ela_quality.setMaximumWidth(80)
+			setattr(view, f"{prefix}_ela_quality", ela_quality)
+			analysis_toolbar.addWidget(ela_quality)
+
 	if not is_video:
 		analysis_toolbar.addStretch()
 		analysis_toolbar.addWidget(QLabel("Empfindlichkeit:"))
@@ -365,17 +380,69 @@ def build_bilder_analyses_tab(view):
 		btn.clicked.connect(lambda checked, m=mode: view._on_ffprobe_analyse(m))
 		btn.setObjectName("btnAnalysis")
 		setattr(view, f"bild_btn_{mode}", btn)
-		analysis_toolbar.addWidget(btn, 1)
+
+		if mode == "ela":
+			# ELA-Button und Qualitäts-Regler in einem Rahmen gruppieren
+			ela_frame = QWidget()
+			ela_frame.setStyleSheet(
+				"QWidget {"
+				"   border: 2px solid #4a90e2;"
+				"   border-radius: 6px;"
+				"   background-color: #2c3e50;"
+				"}"
+			)
+			ela_layout = QHBoxLayout(ela_frame)
+			ela_layout.setContentsMargins(8, 8, 8, 8)
+			ela_layout.setSpacing(8)
+
+			ela_layout.addWidget(btn)
+
+			ela_layout.addWidget(QLabel("ELA-Qualität:"))
+			ela_quality = QComboBox()
+			ela_quality.addItem("70", 70)
+			ela_quality.addItem("75", 75)
+			ela_quality.addItem("80", 80)
+			ela_quality.addItem("85", 85)
+			ela_quality.addItem("90", 90)
+			ela_quality.addItem("95", 95)
+			ela_quality.setCurrentIndex(3)  # Standard: 85
+			ela_quality.setMaximumWidth(80)
+			setattr(view, "bild_ela_quality", ela_quality)
+			ela_layout.addWidget(ela_quality)
+
+			analysis_toolbar.addWidget(ela_frame)
+
+		elif mode == "copymove":
+			# Copy-Move-Button und Empfindlichkeit in einem Rahmen gruppieren
+			cm_frame = QWidget()
+			cm_frame.setStyleSheet(
+				"QWidget {"
+				"   border: 2px solid #4a90e2;"
+				"   border-radius: 6px;"
+				"   background-color: #2c3e50;"
+				"}"
+			)
+			cm_layout = QHBoxLayout(cm_frame)
+			cm_layout.setContentsMargins(8, 8, 8, 8)
+			cm_layout.setSpacing(8)
+
+			cm_layout.addWidget(btn)
+
+			cm_layout.addWidget(QLabel("Empfindlichkeit:"))
+			sens = QComboBox()
+			sens.addItem("Standard", "standard")
+			sens.addItem("Empfindlich", "empfindlich")
+			sens.addItem("Sehr empfindlich", "sehr_empfindlich")
+			sens.currentIndexChanged.connect(view._on_sensitivity_changed)
+			setattr(view, "bild_sensitivity", sens)
+			cm_layout.addWidget(sens)
+
+			analysis_toolbar.addWidget(cm_frame)
+
+		else:
+			analysis_toolbar.addWidget(btn, 1)
 
 	analysis_toolbar.addStretch()
-	analysis_toolbar.addWidget(QLabel("Empfindlichkeit:"))
-	sens = QComboBox()
-	sens.addItem("Standard", "standard")
-	sens.addItem("Empfindlich", "empfindlich")
-	sens.addItem("Sehr empfindlich", "sehr_empfindlich")
-	sens.currentIndexChanged.connect(view._on_sensitivity_changed)
-	setattr(view, "bild_sensitivity", sens)
-	analysis_toolbar.addWidget(sens)
 
 	analyses_inner.addLayout(analysis_toolbar)
 	layout.addWidget(analyses_group)
@@ -425,12 +492,13 @@ def build_bilder_processing_tab(view):
 	layout.addWidget(QLabel("<b>Bilder – Processing</b>"))
 	layout.addSpacing(8)
 
-	# Dateiauswahl
+	# Dateiauswahl (eigenes Label-Attribut, da das Analysen-Tab
+	# bereits "bild_file_label" belegt)
 	file_layout = QHBoxLayout()
 	file_layout.addWidget(QLabel("Datei:"))
 	file_label = QLabel("–")
 	file_label.setStyleSheet("color: #b0b0b0;")
-	setattr(view, "bild_file_label", file_label)
+	setattr(view, "bild_file_label_proc", file_label)
 	file_layout.addWidget(file_label, 1)
 	setattr(view, "bild_input_path", "")
 	btn_browse = QPushButton("Durchsuchen")

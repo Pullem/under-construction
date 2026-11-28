@@ -124,6 +124,14 @@ class FFmpegControlsMixin:
 			pr = getattr(self, f"{p}_progress", None)
 			if pr:
 				pr.setValue(0)
+		# Zusätzlich das eigene Dateilabel des Bilder-Processing-Tabs
+		# aktualisieren (bild_file_label_proc), da das Analysen-Tab
+		# bereits "bild_file_label" belegt. Beide Bilder-Subtabs zeigen
+		# so denselben ausgewählten Dateinamen.
+		fl_proc = getattr(self, "bild_file_label_proc", None)
+		if fl_proc:
+			fl_proc.setText(os.path.basename(path))
+			fl_proc.setToolTip(path)
 		self._update_ffmpeg_encoded_date(path)
 		try:
 			self.set_hex_file(path)

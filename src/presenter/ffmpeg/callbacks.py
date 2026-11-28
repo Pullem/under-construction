@@ -35,7 +35,12 @@ class CallbacksMixin:
 			self._ffmpeg_log_probe(f"Starte {mode} (async)...")
 			exports_dir = Path(self.model.current_case_path) / "exports" if self.model.current_case_path else Path()
 			exports_dir.mkdir(parents=True, exist_ok=True)
-			worker = ElaWorker(filepath, str(exports_dir))
+			quality = getattr(self.view, f"{prefix}_ela_quality", None)
+			if quality is not None:
+				quality = quality.currentData()
+			else:
+				quality = 95
+			worker = ElaWorker(filepath, str(exports_dir), quality=quality)
 			worker.signals.result.connect(self._on_ela_result)
 			worker.signals.error.connect(self._on_ela_error)
 			self.threadpool.start(worker)
