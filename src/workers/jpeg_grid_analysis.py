@@ -22,15 +22,24 @@ class JpegGridWorker(QRunnable):
 
 	BLOCK = 8
 	MIN_DIM = 16
-	GRID_STRONG_THRESHOLD = 0.045
 	MIN_STRONG_FRACTION = 0.15
-	DEVIATION_RATIO = 0.10
+	DEFAULT_REGION = 256
+	DEFAULT_GRID_THRESHOLD = 0.045
+	DEFAULT_DEVIATION_RATIO = 0.10
 
-	def __init__(self, filepath, exports_dir):
+	def __init__(self, filepath, exports_dir, region=None, grid_threshold=None,
+				 deviation_ratio=None):
 		super().__init__()
 		self.filepath = filepath
 		self.exports_dir = Path(exports_dir)
 		self.signals = JpegGridWorkerSignals()
+		self.region = int(region) if region is not None else self.DEFAULT_REGION
+		self.grid_threshold = (float(grid_threshold)
+							   if grid_threshold is not None
+							   else self.DEFAULT_GRID_THRESHOLD)
+		self.deviation_ratio = (float(deviation_ratio)
+								if deviation_ratio is not None
+								else self.DEFAULT_DEVIATION_RATIO)
 
 	def _scores_aligned(self, diff, start, axis):
 		"""Blockiness-Scores aller 8 Offsets. start = globaler Versatz des
@@ -78,7 +87,7 @@ class JpegGridWorker(QRunnable):
 
 	def _region_consistency(self, gx, gy, region):
 		"""Per-Region Raster-Offset + Sharpness (Spitzenwert des Blockiness-Score-
-		Verlaufs). Sharpness ≥ GRID_STRONG_THRESHOLD → Region hat ein echtes
+		Verlaufs). Sharpness ≥ grid_threshold → Region hat ein echtes
 		Raster; bei Rauschen bleibt sie nahe 0 (alle 8 Offsets gleich flach)."""
 		H, _ = gx.shape
 		We = gy.shape[1]
@@ -134,9 +143,9 @@ class JpegGridWorker(QRunnable):
 			rel_y = sy[oy] / (iy[oy] + 1e-9)
 			global_strength = 0.5 * (rel_x + rel_y)
 
-			region = max(128, min(256, max(h, w) // 10))
+			region = self.region
 			regions = self._region_consistency(gx, gy, region)
-			strong = [r for r in regions if r[6] >= self.GRID_STRONG_THRESHOLD]
+			strong = [r for r in regions if r[6] >= self.grid_threshold]
 			if strong:
 				offs = np.array([(r[4], r[5]) for r in strong])
 				vals, counts = np.unique(offs, axis=0, return_counts=True)
@@ -154,7 +163,7 @@ class JpegGridWorker(QRunnable):
 				verdict = ("Kein 8×8-Blockraster erkennbar "
 						   "(keine JPEG-Kompression oder stark geglättet)")
 			elif n_deviating > 0 and n_strong > 0 and \
-					n_deviating / n_strong > self.DEVIATION_RATIO:
+					n_deviating / n_strong > self.deviation_ratio:
 				verdict = (f"⚠️  Abweichendes Raster in {n_deviating} von {n_strong} "
 						   "starken Regionen – Hinweis auf Neu-Kompression/Crop/Splicing")
 			else:
@@ -169,7 +178,7 @@ class JpegGridWorker(QRunnable):
 				y1 = min(y1, h); x1 = min(x1, w)
 				if y1 <= y0 or x1 <= x0:
 					continue
-				if rstrength >= self.GRID_STRONG_THRESHOLD:
+				if rstrength >= self.grid_threshold:
 					color = (0.0, 0.8, 0.0) if (rox, roy) == (ox, oy) else (0.9, 0.1, 0.1)
 				else:
 					color = (0.5, 0.5, 0.5)

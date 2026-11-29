@@ -21,14 +21,16 @@ class ResamplingWorker(QRunnable):
 	(Resampling-Erkennung) und blockweise Rausch-Konsistenz (Splicing-Hinweis)."""
 
 	MAX_ANALYSIS_DIM = 4096
-	BLOCK_SIZE = 32
-	CV_THRESHOLD = 0.5
+	DEFAULT_BLOCK_SIZE = 32
+	DEFAULT_CV_THRESHOLD = 0.5
 
-	def __init__(self, filepath, exports_dir):
+	def __init__(self, filepath, exports_dir, block_size=None, cv_threshold=None):
 		super().__init__()
 		self.filepath = filepath
 		self.exports_dir = Path(exports_dir)
 		self.signals = ResamplingWorkerSignals()
+		self.block_size = int(block_size) if block_size is not None else self.DEFAULT_BLOCK_SIZE
+		self.cv_threshold = float(cv_threshold) if cv_threshold is not None else self.DEFAULT_CV_THRESHOLD
 		self._gpu_config = None
 		self._cuda_available = False
 		self._device = None
@@ -108,7 +110,7 @@ class ResamplingWorker(QRunnable):
 			signal_power = float(np.mean((gray - float(gray.mean())) ** 2))
 			snr_db = float(10.0 * np.log10(max(signal_power, 1e-12) / max(sigma_noise ** 2, 1e-12)))
 
-			bs = self.BLOCK_SIZE
+			bs = self.block_size
 			b_rows = (h + bs - 1) // bs
 			b_cols = (w + bs - 1) // bs
 			noise_map = np.full((b_rows, b_cols), np.nan, dtype=np.float32)
@@ -170,7 +172,7 @@ class ResamplingWorker(QRunnable):
 			resample_verdict = (
 				"⚠️  Verdacht auf Resampling (Skalierung/Rotation)" if resample_suspect
 				else "Keine auffälligen Resampling-Artefakte")
-			noise_suspect = cv_coeff > self.CV_THRESHOLD
+			noise_suspect = cv_coeff > self.cv_threshold
 			noise_verdict = (
 				"⚠️  Inkonsistentes Rauschniveau – Hinweis auf Compositing/Splicing "
 				"oder stark variierende Bildbereiche"

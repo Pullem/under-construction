@@ -439,6 +439,104 @@ def build_bilder_analyses_tab(view):
 
 			analysis_toolbar.addWidget(cm_frame)
 
+		elif mode == "resample":
+			# Resampling/Rauschen-Button mit Blockgröße und Rausch-Schwelle
+			rs_frame = QWidget()
+			rs_frame.setStyleSheet(
+				"QWidget {"
+				"   border: 2px solid #4a90e2;"
+				"   border-radius: 6px;"
+				"   background-color: #2c3e50;"
+				"}"
+			)
+			rs_layout = QHBoxLayout(rs_frame)
+			rs_layout.setContentsMargins(8, 8, 8, 8)
+			rs_layout.setSpacing(8)
+
+			rs_layout.addWidget(btn)
+
+			rs_layout.addWidget(QLabel("Blockgröße:"))
+			bs = QComboBox()
+			bs.addItem("16 px", 16)
+			bs.addItem("32 px", 32)
+			bs.addItem("64 px", 64)
+			bs.setCurrentIndex(1)  # Standard: 32
+			bs.setMaximumWidth(80)
+			setattr(view, "bild_resample_block_size", bs)
+			rs_layout.addWidget(bs)
+
+			rs_layout.addWidget(QLabel("Rausch-Schwelle (CV):"))
+			cv = QComboBox()
+			cv.addItem("0.3", 0.3)
+			cv.addItem("0.5", 0.5)
+			cv.addItem("0.8", 0.8)
+			cv.addItem("1.0", 1.0)
+			cv.setCurrentIndex(1)  # Standard: 0.5
+			cv.setMaximumWidth(80)
+			setattr(view, "bild_resample_cv_threshold", cv)
+			rs_layout.addWidget(cv)
+
+			analysis_toolbar.addWidget(rs_frame)
+
+		elif mode == "jpeggrid":
+			# JPEG-Grid-Button mit Region, Raster-Schwelle und Abweichungs-Ratio
+			jg_frame = QWidget()
+			jg_frame.setStyleSheet(
+				"QWidget {"
+				"   border: 2px solid #4a90e2;"
+				"   border-radius: 6px;"
+				"   background-color: #2c3e50;"
+				"}"
+			)
+			jg_layout = QHBoxLayout(jg_frame)
+			jg_layout.setContentsMargins(8, 8, 8, 8)
+			jg_layout.setSpacing(8)
+
+			jg_layout.addWidget(btn)
+
+			jg_layout.addWidget(QLabel("Region:"))
+			region = QComboBox()
+			region.addItem("128 px", 128)
+			region.addItem("256 px", 256)
+			region.addItem("512 px", 512)
+			region.setItemText(0, "128 px")
+			region.setItemText(1, "256 px")
+			region.setItemText(2, "512 px")
+			region.setCurrentIndex(1)  # Standard: 256
+			region.setMaximumWidth(100)
+			setattr(view, "bild_jpeggrid_region", region)
+			jg_layout.addWidget(region)
+
+			jg_layout.addWidget(QLabel("Raster-Schwelle:"))
+			thr = QComboBox()
+			thr.addItem("0.03", 0.03)
+			thr.addItem("0.045", 0.045)
+			thr.addItem("0.06", 0.06)
+			thr.setItemText(0, "0.03")
+			thr.setItemText(1, "0.045")
+			thr.setItemText(2, "0.06")
+			thr.setCurrentIndex(1)  # Standard: 0.045
+			thr.setMaximumWidth(100)
+			setattr(view, "bild_jpeggrid_grid_threshold", thr)
+			jg_layout.addWidget(thr)
+
+			jg_layout.addWidget(QLabel("Abweichungs-Ratio:"))
+			dev = QComboBox()
+			dev.addItem("0.05", 0.05)
+			dev.addItem("0.10", 0.10)
+			dev.addItem("0.15", 0.15)
+			dev.addItem("0.20", 0.20)
+			dev.setItemText(0, "0.05")
+			dev.setItemText(1, "0.10")
+			dev.setItemText(2, "0.15")
+			dev.setItemText(3, "0.20")
+			dev.setCurrentIndex(1)  # Standard: 0.10
+			dev.setMaximumWidth(100)
+			setattr(view, "bild_jpeggrid_deviation_ratio", dev)
+			jg_layout.addWidget(dev)
+
+			analysis_toolbar.addWidget(jg_frame)
+
 		else:
 			analysis_toolbar.addWidget(btn, 1)
 

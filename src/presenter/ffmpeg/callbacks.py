@@ -54,7 +54,10 @@ class CallbacksMixin:
 			self._ffmpeg_log_probe("Starte resample (async)...")
 			exports_dir = Path(self.model.current_case_path) / "exports" if self.model.current_case_path else Path()
 			exports_dir.mkdir(parents=True, exist_ok=True)
-			worker = ResamplingWorker(filepath, str(exports_dir))
+			block_size = int(getattr(self.view, "bild_resample_block_size", None).currentData() or 32)
+			cv_threshold = float(getattr(self.view, "bild_resample_cv_threshold", None).currentData() or 0.5)
+			worker = ResamplingWorker(filepath, str(exports_dir),
+									  block_size=block_size, cv_threshold=cv_threshold)
 			worker.signals.result.connect(self._on_analysis_result)
 			worker.signals.error.connect(self._on_analysis_error)
 			self.threadpool.start(worker)
@@ -64,7 +67,12 @@ class CallbacksMixin:
 			self._ffmpeg_log_probe("Starte jpeggrid (async)...")
 			exports_dir = Path(self.model.current_case_path) / "exports" if self.model.current_case_path else Path()
 			exports_dir.mkdir(parents=True, exist_ok=True)
-			worker = JpegGridWorker(filepath, str(exports_dir))
+			region = int(getattr(self.view, "bild_jpeggrid_region", None).currentData() or 256)
+			grid_threshold = float(getattr(self.view, "bild_jpeggrid_grid_threshold", None).currentData() or 0.045)
+			deviation_ratio = float(getattr(self.view, "bild_jpeggrid_deviation_ratio", None).currentData() or 0.10)
+			worker = JpegGridWorker(filepath, str(exports_dir),
+									  region=region, grid_threshold=grid_threshold,
+									  deviation_ratio=deviation_ratio)
 			worker.signals.result.connect(self._on_analysis_result)
 			worker.signals.error.connect(self._on_analysis_error)
 			self.threadpool.start(worker)
