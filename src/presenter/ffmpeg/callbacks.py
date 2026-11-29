@@ -195,7 +195,14 @@ class CallbacksMixin:
 		# Core video properties (always shown)
 		lines.append("\nBASIS-DATEN:")
 		lines.append(f"  • Auflösung: {metadata.get('width', 'N/A')} × {metadata.get('height', 'N/A')} Pixel")
-		lines.append(f"  • Format: {metadata.get('format_name', metadata.get('format', 'N/A').upper())}")
+		format_name = metadata.get('format_name')
+		if not format_name:
+			fmt = metadata.get('format')
+			if isinstance(fmt, dict):
+				format_name = fmt.get('format_name', 'N/A')
+			else:
+				format_name = fmt or 'N/A'
+		lines.append(f"  • Format: {str(format_name).upper()}")
 		lines.append(f"  • Duration: {metadata.get('duration', 'N/A')} Sekunden")
 		lines.append(f"  • Bitrate: {metadata.get('bit_rate', 0):,} B/s" if metadata.get('bit_rate') else "  • Bitrate: N/A")
 
@@ -204,7 +211,15 @@ class CallbacksMixin:
 		lines.append(f"  • Bildrate: {fps:.2f} fps ({metadata.get('fps_num', 0)}/{metadata.get('fps_den', 1)})")
 
 		# Color/format details
-		lines.append(f"  • Pixelformat: {metadata.get('pix_fmt', metadata.get('format', 'N/A')).upper()}")
+		pix_fmt = metadata.get('pix_fmt')
+		if not pix_fmt:
+			streams = metadata.get('streams') or []
+			if streams:
+				pix_fmt = streams[0].get('pix_fmt')
+			if not pix_fmt:
+				fmt = metadata.get('format')
+				pix_fmt = fmt if isinstance(fmt, str) else 'N/A'
+		lines.append(f"  • Pixelformat: {str(pix_fmt).upper()}")
 		lines.append(f"  • Planes: {metadata.get('num_planes', 'N/A')}")
 
 		# Mode-specific additions
