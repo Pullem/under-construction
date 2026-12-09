@@ -58,11 +58,11 @@ class CaseControlsMixin:
 				created_key = str(created or "")
 
 			if incident:
-				incident_text = (incident.strftime("%d.%m.%Y")
+				incident_text = (incident.strftime("%d.%m.%Y %H:%M")
 								 if hasattr(incident, "strftime") else str(incident))
 				if incident_until and incident_until != incident:
 					incident_text += " – " + (
-						incident_until.strftime("%d.%m.%Y")
+						incident_until.strftime("%d.%m.%Y %H:%M")
 						if hasattr(incident_until, "strftime") else str(incident_until))
 				incident_key = (incident.isoformat()
 								if hasattr(incident, "isoformat") else str(incident))

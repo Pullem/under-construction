@@ -53,12 +53,17 @@ class CaseExplorerTableTest(unittest.TestCase):
 		self.assertEqual(self.table.item(1, 1).text(), "Alpha")
 
 	def test_incident_range_displayed(self):
-		"""Tatzeit mit Bis-Datum zeigt Zeitraum."""
+		"""Tatzeit mit Bis-Datum zeigt Zeitraum inkl. Uhrzeit."""
 		cases = _cases()
-		cases[0]["incident_until"] = datetime(2025, 12, 26)
+		cases[0]["incident_until"] = datetime(2025, 12, 26, 23, 30)
 		self.view.update_case_list(cases)
 		texts = [self.table.item(r, 0).text() for r in range(self.table.rowCount())]
-		self.assertIn("24.12.2025 – 26.12.2025", texts)
+		self.assertIn("24.12.2025 00:00 – 26.12.2025 23:30", texts)
+
+	def test_incident_time_displayed(self):
+		"""Tatzeit-Spalte enthält Datum und Uhrzeit."""
+		self.view.update_case_list(_cases())
+		self.assertEqual(self.table.item(0, 0).text(), "15.01.2026 00:00")
 
 	def test_created_at_formatted(self):
 		"""Erstelldatum im Format dd.MM.yyyy HH:MM."""
