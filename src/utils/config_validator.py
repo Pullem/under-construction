@@ -46,6 +46,7 @@ class ConfigValidator:
 		self.config_dir = base_dir / "config"
 		self.mariadb_ini = self.config_dir / "mariadb.ini"
 		self.project_ini = self.config_dir / "project.ini"
+		self.metadata_search_ini = self.config_dir / "metadata_search.ini"
 
 	def validate_all(self, model=None) -> ValidationResult:
 		"""Run all validation checks."""
@@ -59,6 +60,9 @@ class ConfigValidator:
 
 		# 3. project.ini (case_root)
 		self._validate_project_ini(result)
+
+		# 4. metadata_search.ini (Suchwort-Konfiguration)
+		self._validate_metadata_search_ini(result)
 
 		# 4. DB connection test (if model provided)
 		if model and result.success:
@@ -190,6 +194,46 @@ class ConfigValidator:
 					config_file=str(self.project_ini),
 					exc=e
 				))
+
+	def _validate_metadata_search_ini(self, result: ValidationResult):
+		"""Validiert die Suchwort-Konfiguration (metadata_search.ini).
+
+		Die Datei ist optional – wenn sie fehlt, wird nur eine Warnung
+		ausgegeben (die Suche funktioniert dann mit Defaults bzw. leeren
+		Suchbegriffen). Wenn sie existiert, muss sie parsebar sein.
+		"""
+		if not self.metadata_search_ini.exists():
+			result.add_warning(
+				f"metadata_search.ini nicht gefunden – Standard-Suchbegriffe werden verwendet "
+				f"({self.metadata_search_ini})"
+			)
+			return
+
+		parser = ConfigParser(interpolation=None)
+		try:
+			parser.read(self.metadata_search_ini)
+		except Exception as e:
+			result.add_error(config_error(
+				"metadata_search.ini nicht lesbar / ungültiges Format",
+				config_file=str(self.metadata_search_ini),
+				exc=e,
+			))
+			return
+
+		# Mindestens eine der erwarteten Sektionen sollte vorhanden sein
+		expected_sections = ("software", "manipulation", "video", "camera_brands", "custom")
+		found_sections = [s for s in expected_sections if parser.has_section(s)]
+		if not found_sections:
+			result.add_warning(
+				"metadata_search.ini: Keine der erwarteten Sektionen "
+				f"({', '.join(expected_sections)}) gefunden"
+			)
+
+		for section in found_sections:
+			if not parser.has_option(section, "terms"):
+				result.add_warning(
+					f"metadata_search.ini: Sektion [{section}] hat keinen Key 'terms'"
+				)
 
 	def _validate_db_connection(self, model, result: ValidationResult):
 		"""Test actual database connectivity."""

@@ -1,9 +1,11 @@
 """Tab: Metadaten."""
 
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-							 QLineEdit, QPushButton, QListWidget, QTabWidget)
+							 QLineEdit, QPushButton, QListWidget, QTabWidget,
+							 QCompleter)
 from PyQt6.QtCore import Qt
 from src.view.tabs.widgets import AspectFitLabel
+from src.utils.metadata_search_config import get_metadata_search_config
 
 
 def build_metadata_tab(view):
@@ -36,8 +38,13 @@ def build_metadata_tab(view):
 
 	right.addWidget(view.thumb_label, alignment=Qt.AlignmentFlag.AlignCenter)
 	view.meta_search_bar = QLineEdit()
-	view.meta_search_bar.setPlaceholderText("In Metadaten suchen...")
+	view.meta_search_bar.setPlaceholderText("In Metadaten suchen (z. B. photoshop, gimp, ffmpeg, canon)...")
 	view.meta_search_bar.setClearButtonEnabled(True)
+
+	# Autovervollständigung mit vordefinierten Suchbegriffen aus metadata_search.ini
+	view.refresh_meta_completer = lambda: _build_meta_completer(view)
+	_build_meta_completer(view)
+
 	right.addWidget(view.meta_search_bar)
 	right.addWidget(view.tabs, 1)
 
@@ -52,3 +59,30 @@ def build_metadata_tab(view):
 	)
 
 	view.content_stack.addWidget(widget)
+
+
+def _build_meta_completer(view):
+	"""Erstellt (neu) den QCompleter für die Metadaten-Suche aus der Config."""
+	try:
+		_search_cfg = get_metadata_search_config()
+		_all_terms = _search_cfg.all_terms()
+		if _all_terms:
+			completer = QCompleter(sorted(_all_terms), view)
+			completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+			completer.setFilterMode(Qt.MatchFlag.MatchContains)
+			view.meta_search_bar.setCompleter(completer)
+			view.meta_search_bar.setToolTip(
+				"Suche in EXIF/XMP/IPTC-Metadaten. Vordefinierte Begriffe aus "
+				"config/metadata_search.ini (Kategorien: software, manipulation, "
+				"video, camera_brands). Case-insensitiv, Teilwort-Suche."
+			)
+		else:
+			view.meta_search_bar.setCompleter(None)
+			view.meta_search_bar.setToolTip(
+				"Suche in EXIF/XMP/IPTC-Metadaten. Keine vordefinierten Begriffe geladen."
+			)
+	except Exception as exc:
+		import logging
+		logging.getLogger(__name__).warning(
+			"Konnte Metadaten-Suchwort-Config nicht laden für Completer: %s", exc
+		)

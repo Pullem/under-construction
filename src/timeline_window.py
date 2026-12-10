@@ -27,6 +27,15 @@ def _guess_media_type(filename):
 
 
 def _extract_timestamp(metadata, exif):
+	"""Extrahiert einen Zeitstempel aus Metadaten/Exif.
+
+	Returns:
+		tuple (datetime | None, bool):
+			- datetime: der extrahierte Zeitstempel oder None
+			- bool: True wenn der Wert bereits Ortszeit (lokal) ist und
+			  daher KEIN Sommer/Winter-Offset addiert werden darf.
+			  False wenn der Wert als UTC zu behandeln ist (Offset anwendbar).
+	"""
 	def _parse(val):
 		if not val:
 			return None
@@ -42,6 +51,7 @@ def _extract_timestamp(metadata, exif):
 			pass
 		return None
 
+	# --- Medien-Container-Zeitstempel (i. d. R. UTC) -----------------------
 	if isinstance(metadata, dict):
 		for track_name in ("General", "Video", "Audio", "Other"):
 			track = metadata.get(track_name)
@@ -49,8 +59,9 @@ def _extract_timestamp(metadata, exif):
 				for key in ("encoded_date", "tagged_date"):
 					ts = _parse(track.get(key))
 					if ts:
-						return ts
+						return ts, False  # UTC → Offset anwendbar
 
+	# --- Exif-Zeitstempel (Kamera-Ortszeit, i. d. R. lokal) -----------------
 	if isinstance(exif, dict):
 		for key in ("mediacreatedate", "MediaCreateDate",
 					"QuickTime:mediacreatedate", "QuickTime:MediaCreateDate",
@@ -62,19 +73,34 @@ def _extract_timestamp(metadata, exif):
 					"File:FileModifyDate"):
 			ts = _parse(exif.get(key))
 			if ts:
-				return ts
+				return ts, True  # lokal → kein Offset
+
+	# --- MediaInfo Dateisystem-Zeitstempel ----------------------------------
+	# Felder mit _local-Suffix sind explizit Ortszeit.
+	# Ohne _local (z. B. file_creation_date) werden als UTC behandelt,
+	# damit das bisherige Verhalten für nicht-lokale Werte erhalten bleibt.
+	if isinstance(metadata, dict):
+		for track_name in ("General", "Video", "Audio", "Other"):
+			track = metadata.get(track_name)
+			if isinstance(track, dict):
+				for key in ("file_creation_date_local",
+							"file_modified_date_local"):
+					ts = _parse(track.get(key))
+					if ts:
+						return ts, True  # explizit lokal → kein Offset
 
 	if isinstance(metadata, dict):
 		for track_name in ("General", "Video", "Audio", "Other"):
 			track = metadata.get(track_name)
 			if isinstance(track, dict):
-				for key in ("file_creation_date", "file_creation_date_local",
-							"creation_date", "TrackCreateDate", "MediaCreateDate",
-							"file_modified_date", "file_modified_date_local"):
+				for key in ("file_creation_date", "creation_date",
+							"TrackCreateDate", "MediaCreateDate",
+							"file_modified_date"):
 					ts = _parse(track.get(key))
 					if ts:
-						return ts
+						return ts, False  # UTC/unklar → Offset anwendbar
 
+	# --- Weitere Exif-Felder (i. d. R. lokal) -------------------------------
 	if isinstance(exif, dict):
 		for key in ("CreateDate", "com.apple.quicktime.creationdate",
 					"Creation Date", "File Modification Date/Time",
@@ -82,9 +108,9 @@ def _extract_timestamp(metadata, exif):
 					"File:FileAccessDate"):
 			ts = _parse(exif.get(key))
 			if ts:
-				return ts
+				return ts, True  # lokal → kein Offset
 
-	return None
+	return None, False
 
 
 class _SyncedGraphicsView(QGraphicsView):
@@ -430,10 +456,22 @@ class TimelineWidget(QWidget):
 		# Sync horizontal scrolling: ruler follows lanes
 		self._lanes_view.set_sync_target(self._ruler_view)
 
+		# Cache der letzten View-Breite, um unnötige Re-Renders zu vermeiden
+		self._last_view_width = 0
+
 		# Legend
 		self._legend_widget = QLabel()
 		self._legend_widget.setAlignment(Qt.AlignmentFlag.AlignCenter)
 		layout.addWidget(self._legend_widget)
+
+	def resizeEvent(self, event):
+		"""Bei Fenstergrößenänderung die Zeitachse neu rendern, damit sie
+		immer die volle verfügbare Breite ausfüllt."""
+		super().resizeEvent(event)
+		new_width = self._lanes_view.viewport().width()
+		if abs(new_width - self._last_view_width) > 5:
+			self._last_view_width = new_width
+			self._render()
 
 	def refresh(self, media_files, case_data, offset_hours=0, zoom_pct=100):
 		hbar = self._lanes_view.horizontalScrollBar()
@@ -479,8 +517,8 @@ class TimelineWidget(QWidget):
 		for f in self._media_files:
 			meta = f.get("metadata", {})
 			exif = f.get("exif_metadata", {})
-			ts = _extract_timestamp(meta, exif)
-			if ts and self._offset_hours:
+			ts, is_local = _extract_timestamp(meta, exif)
+			if ts and self._offset_hours and not is_local:
 				ts += timedelta(hours=self._offset_hours)
 			mtype = _guess_media_type(f.get("file_name", ""))
 			f["_ts"] = ts
@@ -523,6 +561,15 @@ class TimelineWidget(QWidget):
 		total_sec = (ts_end - ts_start).total_seconds()
 
 		chart_total_x = total_sec * raw_px_per_sec
+
+		# Stelle sicher, dass die Szene immer die volle verfügbare View-Breite
+		# ausfüllt (abzüglich der Lane-Beschriftungen links). Damit bleibt bei
+		# kurzen Zeitspannen oder niedrigem Zoom kein weißer Raum rechts übrig.
+		available_width = self._lanes_view.viewport().width()
+		min_chart_width = max(available_width - lane_labels_w, 200.0)
+		if chart_total_x < min_chart_width:
+			chart_total_x = min_chart_width
+
 		if chart_total_x > _MAX_CHART_WIDTH:
 			chart_total_x = _MAX_CHART_WIDTH
 		px_per_sec = chart_total_x / total_sec

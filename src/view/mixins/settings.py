@@ -1,8 +1,13 @@
-"""Einstellungen: Passwörter, Basisordner, Zeitzone, GPU-Status."""
+"""Einstellungen: Passwörter, Basisordner, Zeitzone, GPU-Status, Metadaten-Suchwörter."""
 
 from PyQt6.QtWidgets import QLineEdit, QMessageBox
 
 from ...utils.gpu_config import get_gpu_config, check_cuda_available
+from ...utils.metadata_search_config import (
+    get_metadata_search_config,
+    MetadataSearchConfig,
+    save_metadata_search_config,
+)
 class SettingsMixin:
 	"""Einstellungen-Tab: Anzeige, Passwörter, Speichern."""
 
@@ -17,6 +22,7 @@ class SettingsMixin:
 		self.txt_case_root.setText(case_root or "")
 		self.txt_new_db_password.clear()
 		self._refresh_timezone()
+		self._load_metadata_search_config_into_ui()
 
 	def _update_password_display(self):
 		if self._raw_db_password:
@@ -122,3 +128,61 @@ class SettingsMixin:
 				"background-color: #3a1c1c; color: #ff9a9a; padding: 8px 10px; "
 				"border: 1px solid #7a3a3a; border-radius: 4px;"
 			)
+
+	def _load_metadata_search_config_into_ui(self):
+		"""Lädt die Suchwort-Konfiguration und füllt die 5 Textfelder im Settings-Tab."""
+		if not hasattr(self, "txt_meta_software"):
+			return  # UI noch nicht gebaut
+		try:
+			cfg = get_metadata_search_config()
+			self.txt_meta_software.setPlainText(", ".join(cfg.software))
+			self.txt_meta_manipulation.setPlainText(", ".join(cfg.manipulation))
+			self.txt_meta_video.setPlainText(", ".join(cfg.video))
+			self.txt_meta_camera_brands.setPlainText(", ".join(cfg.camera_brands))
+			self.txt_meta_custom.setPlainText(", ".join(cfg.custom))
+		except Exception as e:
+			import logging
+			logging.getLogger(__name__).warning(
+				"Konnte Metadaten-Suchwort-Config nicht ins UI laden: %s", e
+			)
+
+	def _on_save_metadata_search_config(self):
+		"""Liest die 5 Textfelder, baut eine MetadataSearchConfig und speichert sie in die INI."""
+		if not hasattr(self, "txt_meta_software"):
+			return
+
+		def _parse_plain_text(edit) -> list[str]:
+			raw = edit.toPlainText()
+			return [t.strip() for t in raw.split(",") if t.strip()]
+
+		cfg = MetadataSearchConfig(
+			software=_parse_plain_text(self.txt_meta_software),
+			manipulation=_parse_plain_text(self.txt_meta_manipulation),
+			video=_parse_plain_text(self.txt_meta_video),
+			camera_brands=_parse_plain_text(self.txt_meta_camera_brands),
+			custom=_parse_plain_text(self.txt_meta_custom),
+		)
+
+		try:
+			save_metadata_search_config(cfg)
+			# Completer im Metadaten-Tab neu laden, falls vorhanden
+			if hasattr(self, "refresh_meta_completer"):
+				self.refresh_meta_completer()
+			from PyQt6.QtWidgets import QMessageBox
+			QMessageBox.information(
+				self,
+				"Gespeichert",
+				"Die Suchwort-Konfiguration wurde in config/metadata_search.ini gespeichert.\n"
+				"Die Vorschläge im Suchfeld „In Metadaten suchen…“ sind nun aktualisiert."
+			)
+			import logging
+			logging.getLogger(__name__).info("Metadata search config saved via UI")
+		except Exception as e:
+			from PyQt6.QtWidgets import QMessageBox
+			QMessageBox.critical(
+				self,
+				"Fehler beim Speichern",
+				f"Die Suchwort-Konfiguration konnte nicht gespeichert werden:\n{e}"
+			)
+			import logging
+			logging.getLogger(__name__).error("Fehler beim Speichern der Metadata-Search-Config: %s", e)
