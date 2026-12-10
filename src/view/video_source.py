@@ -25,13 +25,18 @@ class VideoSource:
 		self._rotation = 0
 		self._hwaccel_enabled = False
 		self._gpu_config = None
+		self._cuda_checked = False
 
-	def _init_gpu(self):
+	def _ensure_gpu_checked(self):
+		"""Lazy GPU/CUDA check: runs on first access, caches result."""
+		if self._cuda_checked:
+			return
+		self._cuda_checked = True
 		if not _GPU_CONFIG_AVAILABLE:
 			return
 		try:
 			self._gpu_config = get_gpu_config()
-			cuda_available, _ = check_cuda_available()
+			cuda_available, _ = check_cuda_available(timeout=8.0)
 			self._hwaccel_enabled = (cuda_available 
 									 and self._gpu_config.enabled 
 									 and self._gpu_config.decode_hwaccel in ("nvdec", "cuda"))
@@ -43,8 +48,7 @@ class VideoSource:
 		self.close()
 		self._path = path
 		
-		if self._gpu_config is None:
-			self._init_gpu()
+		self._ensure_gpu_checked()
 		
 		options = {}
 		if self._hwaccel_enabled:

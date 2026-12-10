@@ -54,20 +54,25 @@ class CopyMoveWorker(QRunnable):
 		self.params = SENSITIVITY_PRESETS.get(sensitivity, SENSITIVITY_PRESETS["standard"])
 		self.signals = CopyMoveWorkerSignals()
 		self._gpu_config = None
-		self._cuda_available = False
+		self._cuda_available = None  # None = not checked yet
 		self._init_gpu()
 
 	def _init_gpu(self):
+		"""Load GPU config only. CUDA check is deferred to first use."""
 		try:
 			self._gpu_config = get_gpu_config()
-			self._cuda_available, _ = check_cuda_available()
 		except Exception:
-			self._cuda_available = False
 			self._gpu_config = None
+
+	def _ensure_cuda_checked(self) -> bool:
+		"""Lazy CUDA check: runs on first access, caches result."""
+		if self._cuda_available is None:
+			self._cuda_available, _ = check_cuda_available(timeout=8.0)
+		return self._cuda_available
 
 	def _get_sift(self, contrast_threshold):
 		"""Get SIFT detector, using CUDA if available."""
-		if self._cuda_available and self._gpu_config and self._gpu_config.enabled:
+		if self._ensure_cuda_checked() and self._gpu_config and self._gpu_config.enabled:
 			try:
 				if hasattr(cv2, 'cuda') and cv2.cuda.getCudaEnabledDeviceCount() > 0:
 					return cv2.cuda_SIFT_create(contrastThreshold=contrast_threshold)
@@ -86,7 +91,7 @@ class CopyMoveWorker(QRunnable):
 			sift = self._get_sift(self.params["contrast_threshold"])
 			
 			# Use CUDA GpuMat if CUDA SIFT is available
-			use_cuda = (self._cuda_available and self._gpu_config and self._gpu_config.enabled 
+			use_cuda = (self._ensure_cuda_checked() and self._gpu_config and self._gpu_config.enabled 
 					   and hasattr(sift, 'detectAndComputeAsync'))
 			if use_cuda:
 				gpu_gray = cv2.cuda_GpuMat()

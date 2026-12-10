@@ -6,17 +6,25 @@ from ...utils.gpu_config import get_gpu_config, check_cuda_available
 class GPUConfigMixin:
 	"""Stellt GPU-Konfiguration und HWAccel-Argumente bereit."""
 
-	def _init_gpu(self):
-		try:
-			self._gpu_config = get_gpu_config()
-			self._cuda_available, _ = check_cuda_available()
-		except Exception as e:
-			self._ffmpeg_log(f"GPU config init failed: {e}")
-			self._gpu_config = None
-			self._cuda_available = False
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self._gpu_config = None
+		self._cuda_available = None  # None = not checked yet
+
+	def _ensure_cuda_checked(self) -> bool:
+		"""Lazy CUDA check: runs on first access, caches result."""
+		if self._cuda_available is None:
+			try:
+				self._gpu_config = get_gpu_config()
+				self._cuda_available, _ = check_cuda_available(timeout=8.0)
+			except Exception as e:
+				self._ffmpeg_log(f"GPU config init failed: {e}")
+				self._gpu_config = None
+				self._cuda_available = False
+		return self._cuda_available
 
 	def _get_hwaccel_args(self, for_decode: bool = True) -> list[str]:
-		if not self._cuda_available or not self._gpu_config or not self._gpu_config.enabled:
+		if not self._ensure_cuda_checked() or not self._gpu_config or not self._gpu_config.enabled:
 			return []
 		if for_decode:
 			hwaccel = self._gpu_config.decode_hwaccel

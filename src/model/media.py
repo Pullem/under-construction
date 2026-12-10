@@ -30,19 +30,24 @@ class MediaMixin:
 	def __init__(self, **kwargs):
 		super().__init__(**kwargs)
 		self._gpu_config = None
-		self._cuda_available = False
+		self._cuda_available = None  # None = not checked yet, True/False = checked
 		self._init_gpu()
 
 	def _init_gpu(self):
+		"""Load GPU config only. CUDA check is deferred to first use."""
 		try:
 			self._gpu_config = get_gpu_config()
-			self._cuda_available, _ = check_cuda_available()
 		except Exception:
 			self._gpu_config = None
-			self._cuda_available = False
+
+	def _ensure_cuda_checked(self) -> bool:
+		"""Lazy CUDA check: runs on first access, caches result."""
+		if self._cuda_available is None:
+			self._cuda_available, _ = check_cuda_available(timeout=8.0)
+		return self._cuda_available
 
 	def _get_hwaccel_args(self, for_decode: bool = True) -> list[str]:
-		if not self._cuda_available or not self._gpu_config or not self._gpu_config.enabled:
+		if not self._ensure_cuda_checked() or not self._gpu_config or not self._gpu_config.enabled:
 			return []
 		if for_decode:
 			hwaccel = self._gpu_config.decode_hwaccel
@@ -72,7 +77,7 @@ class MediaMixin:
 			try:
 				hwaccel_args = self._get_hwaccel_args(for_decode=True)
 				scale_filter = []
-				if self._cuda_available and self._gpu_config and self._gpu_config.thumbnail_hwaccel:
+				if self._ensure_cuda_checked() and self._gpu_config and self._gpu_config.thumbnail_hwaccel:
 					scale_filter = ["-vf", "scale_cuda=120:-2"]
 				subprocess.run(
 					[ffmpeg] + hwaccel_args + ["-ss", "0", "-i", str(filepath),
@@ -189,7 +194,7 @@ class MediaMixin:
 		time_points = [i * interval_sec for i in range(num_thumbs)]
 
 		hwaccel_args = self._get_hwaccel_args(for_decode=True)
-		use_cuda_scale = (self._cuda_available and self._gpu_config 
+		use_cuda_scale = (self._ensure_cuda_checked() and self._gpu_config 
 						  and self._gpu_config.thumbnail_hwaccel)
 
 		for t in time_points:

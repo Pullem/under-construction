@@ -81,11 +81,12 @@ class SettingsMixin:
 					combo.setCurrentIndex(idx)
 
 	def _update_gpu_status(self):
-		"""Update GPU status label in settings tab."""
+		"""Update GPU status label in settings tab. Uses lazy check with timeout."""
 		if not hasattr(self, 'lbl_gpu_status'):
 			return
 		try:
-			cuda_available, gpu_name = check_cuda_available()
+			# Use timeout for UI responsiveness
+			cuda_available, gpu_name = check_cuda_available(timeout=8.0)
 			config = get_gpu_config()
 			if cuda_available and config.enabled:
 				vram_gb = config.max_vram_mb / 1024

@@ -32,24 +32,29 @@ class ResamplingWorker(QRunnable):
 		self.block_size = int(block_size) if block_size is not None else self.DEFAULT_BLOCK_SIZE
 		self.cv_threshold = float(cv_threshold) if cv_threshold is not None else self.DEFAULT_CV_THRESHOLD
 		self._gpu_config = None
-		self._cuda_available = False
+		self._cuda_available = None  # None = not checked yet
 		self._device = None
 		self._init_gpu()
 
 	def _init_gpu(self):
+		"""Load GPU config only. CUDA check is deferred to first use."""
 		try:
 			self._gpu_config = get_gpu_config()
-			self._cuda_available, _ = check_cuda_available()
-			if self._cuda_available and self._gpu_config.enabled:
+		except Exception:
+			self._gpu_config = None
+
+	def _ensure_cuda_checked(self) -> bool:
+		"""Lazy CUDA check: runs on first access, caches result."""
+		if self._cuda_available is None:
+			self._cuda_available, _ = check_cuda_available(timeout=8.0)
+			if self._cuda_available and self._gpu_config and self._gpu_config.enabled:
 				import torch
 				self._device = torch.device(f'cuda:{self._gpu_config.device_index}')
-		except Exception:
-			self._cuda_available = False
-			self._device = None
+		return self._cuda_available
 
 	def _gpu_fft2_chunked(self, arr: np.ndarray) -> np.ndarray:
 		"""Compute 2D FFT using PyTorch on GPU with chunking for VRAM management."""
-		if not self._cuda_available or self._device is None:
+		if not self._ensure_cuda_checked() or self._device is None:
 			return np.fft.fft2(arr)
 		
 		import torch
@@ -76,7 +81,7 @@ class ResamplingWorker(QRunnable):
 
 	def _gpu_rfft_chunked(self, profile: np.ndarray) -> np.ndarray:
 		"""Compute 1D RFFT using PyTorch on GPU."""
-		if not self._cuda_available or self._device is None:
+		if not self._ensure_cuda_checked() or self._device is None:
 			return np.fft.rfft(profile)
 		
 		import torch

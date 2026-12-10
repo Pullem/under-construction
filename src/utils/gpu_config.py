@@ -1,5 +1,6 @@
 import os
 import logging
+import concurrent.futures
 from pathlib import Path
 from dataclasses import dataclass
 from configparser import ConfigParser
@@ -41,6 +42,8 @@ class GPUConfig:
 
 
 _gpu_config: GPUConfig | None = None
+_cuda_check_result: tuple[bool, str | None] | None = None
+_cuda_check_in_progress = False
 
 
 def load_gpu_config(config_path: Path | str | None = None) -> GPUConfig:
@@ -107,7 +110,8 @@ def get_gpu_config() -> GPUConfig:
     return _gpu_config
 
 
-def check_cuda_available() -> tuple[bool, str | None]:
+def _check_cuda_blocking() -> tuple[bool, str | None]:
+    """Internal blocking CUDA check. Runs in a worker thread."""
     try:
         import torch
         if not torch.cuda.is_available():
@@ -122,3 +126,61 @@ def check_cuda_available() -> tuple[bool, str | None]:
         return False, "PyTorch not installed"
     except Exception as e:
         return False, f"CUDA check failed: {e}"
+
+
+def check_cuda_available(timeout: float = 8.0) -> tuple[bool, str | None]:
+    """
+    Check if CUDA is available, with caching and optional timeout.
+    
+    First call: runs the check (with timeout), caches result.
+    Subsequent calls: returns cached result immediately.
+    
+    Args:
+        timeout: Maximum seconds to wait for CUDA initialization. 
+                 If exceeded, returns (False, "timeout") and logs warning.
+    
+    Returns:
+        (cuda_available, gpu_name_or_error_message)
+    """
+    global _cuda_check_result, _cuda_check_in_progress
+    
+    # Return cached result if available
+    if _cuda_check_result is not None:
+        return _cuda_check_result
+    
+    # Prevent concurrent checks
+    if _cuda_check_in_progress:
+        # Another thread is checking; wait for result (with short timeout)
+        import time
+        start = time.monotonic()
+        while _cuda_check_result is None and time.monotonic() - start < 1.0:
+            time.sleep(0.05)
+        if _cuda_check_result is not None:
+            return _cuda_check_result
+    
+    _cuda_check_in_progress = True
+    try:
+        if timeout <= 0:
+            # No timeout - run directly (legacy behavior)
+            _cuda_check_result = _check_cuda_blocking()
+        else:
+            # Run with timeout in thread pool
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+                future = executor.submit(_check_cuda_blocking)
+                try:
+                    _cuda_check_result = future.result(timeout=timeout)
+                except concurrent.futures.TimeoutError:
+                    logger.warning("CUDA availability check timed out after %.1fs - assuming CUDA unavailable", timeout)
+                    _cuda_check_result = (False, f"CUDA check timeout ({timeout}s)")
+    finally:
+        _cuda_check_in_progress = False
+    
+    logger.info("CUDA check result: available=%s, detail=%s", _cuda_check_result[0], _cuda_check_result[1])
+    return _cuda_check_result
+
+
+def reset_cuda_check_cache() -> None:
+    """Reset the cached CUDA check result. Useful for testing or re-check after config change."""
+    global _cuda_check_result
+    _cuda_check_result = None
+    logger.debug("CUDA check cache reset")
