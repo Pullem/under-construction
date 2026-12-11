@@ -39,19 +39,24 @@ class MetadataTabMixin:
 			self._metadata_tables.append(table)
 
 	def search_metadata_tables(self, query):
+		terms = [t.strip().lower() for t in query.split(",") if t.strip()]
 		for table in getattr(self, "_metadata_tables", []):
 			for row in range(table.rowCount()):
-				match = not query
+				match = not terms  # leere Suche = alle Zeilen anzeigen
 				for col in range(table.columnCount()):
 					item = table.item(row, col)
-					if item and query:
-						if query.lower() in item.text().lower():
-							match = True
+					if item:
+						cell_text = item.text().lower()
+						cell_matched = False
+						for term in terms:
+							if term and term in cell_text:
+								match = True
+								cell_matched = True
+								break
+						if cell_matched:
 							item.setBackground(QBrush(QColor("#5a3e00")))
 						else:
 							item.setBackground(QBrush())
-					elif item:
-						item.setBackground(QBrush())
 				table.setRowHidden(row, not match)
 
 	def get_active_tab_name(self):

@@ -37,19 +37,61 @@ def build_metadata_tab(view):
 	view.tabs.setDocumentMode(True)
 
 	right.addWidget(view.thumb_label, alignment=Qt.AlignmentFlag.AlignCenter)
+
+	# Suchfeld in QHBoxLayout mit Stretch, sodass es nur ca. ein Drittel der
+	# Breite einnimmt (restliche zwei Drittel bleiben leer)
+	meta_search_layout = QHBoxLayout()
 	view.meta_search_bar = QLineEdit()
 	view.meta_search_bar.setPlaceholderText("In Metadaten suchen (z. B. photoshop, gimp, ffmpeg, canon)...")
 	view.meta_search_bar.setClearButtonEnabled(True)
+	meta_search_layout.addWidget(view.meta_search_bar, 1)
+
+	# Fünf Kategorie-Buttons für Schnellsuche der vordefinierten Suchwörter
+	view.meta_category_buttons = {}
+	for cat_key, cat_label in [
+		("software", "Software"),
+		("manipulation", "Manipulation"),
+		("video", "Video"),
+		("camera_brands", "Kamera-Marken"),
+		("custom", "Benutzerdefiniert"),
+	]:
+		btn = QPushButton(cat_label)
+		btn.setFixedWidth(95)
+		btn.setToolTip(
+			f"Suche nach allen Begriffen der Kategorie „{cat_label}“ "
+			f"in den Metadaten (EXIF/XMP/IPTC)."
+		)
+
+		def _make_handler(key: str):
+			def _handler():
+				try:
+					cfg = get_metadata_search_config()
+					terms = cfg.terms_for_category(key)
+					if terms:
+						search_text = ", ".join(terms)
+						view.meta_search_bar.setText(search_text)
+						view._on_meta_search(search_text)
+				except Exception as exc:
+					import logging
+					logging.getLogger(__name__).warning(
+						"Konnte Kategorie-Suche für „%s“ nicht ausführen: %s", key, exc
+					)
+			return _handler
+
+		btn.clicked.connect(_make_handler(cat_key))
+		meta_search_layout.addWidget(btn)
+		view.meta_category_buttons[cat_key] = btn
+
+	meta_search_layout.addStretch(2)
+	right.addLayout(meta_search_layout)
 
 	# Autovervollständigung mit vordefinierten Suchbegriffen aus metadata_search.ini
 	view.refresh_meta_completer = lambda: _build_meta_completer(view)
 	_build_meta_completer(view)
-
-	right.addWidget(view.meta_search_bar)
 	right.addWidget(view.tabs, 1)
 
 	layout.addLayout(left, 1)
-	layout.addLayout(right, 3)
+	layout.addLayout(right, 5)
 
 	view.btn_scan.clicked.connect(view.scan_requested.emit)
 	view.search_bar.textChanged.connect(view.search_changed.emit)

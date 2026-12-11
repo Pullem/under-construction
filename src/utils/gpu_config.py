@@ -128,7 +128,7 @@ def _check_cuda_blocking() -> tuple[bool, str | None]:
         return False, f"CUDA check failed: {e}"
 
 
-def check_cuda_available(timeout: float = 8.0) -> tuple[bool, str | None]:
+def check_cuda_available(timeout: float = 10.0) -> tuple[bool, str | None]:
     """
     Check if CUDA is available, with caching and optional timeout.
     
