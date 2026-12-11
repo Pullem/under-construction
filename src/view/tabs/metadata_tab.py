@@ -44,7 +44,7 @@ def build_metadata_tab(view):
 	view.meta_search_bar = QLineEdit()
 	view.meta_search_bar.setPlaceholderText("In Metadaten suchen (z. B. photoshop, gimp, ffmpeg, canon)...")
 	view.meta_search_bar.setClearButtonEnabled(True)
-	meta_search_layout.addWidget(view.meta_search_bar, 1)
+	meta_search_layout.addWidget(view.meta_search_bar, 7)
 
 	# Fünf Kategorie-Buttons für Schnellsuche der vordefinierten Suchwörter
 	view.meta_category_buttons = {}
@@ -56,7 +56,7 @@ def build_metadata_tab(view):
 		("custom", "Benutzerdefiniert"),
 	]:
 		btn = QPushButton(cat_label)
-		btn.setFixedWidth(95)
+		btn.setMinimumWidth(100)
 		btn.setToolTip(
 			f"Suche nach allen Begriffen der Kategorie „{cat_label}“ "
 			f"in den Metadaten (EXIF/XMP/IPTC)."
@@ -82,7 +82,7 @@ def build_metadata_tab(view):
 		meta_search_layout.addWidget(btn)
 		view.meta_category_buttons[cat_key] = btn
 
-	meta_search_layout.addStretch(2)
+	meta_search_layout.addStretch(1)
 	right.addLayout(meta_search_layout)
 
 	# Autovervollständigung mit vordefinierten Suchbegriffen aus metadata_search.ini
