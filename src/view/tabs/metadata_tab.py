@@ -20,9 +20,19 @@ def build_metadata_tab(view):
 	view.btn_scan = QPushButton("Watchfolder scannen")
 	view.btn_scan.setToolTip("Scannt den Eingabeordner nach Mediendateien")
 
-	left.addWidget(QLabel("Mediendateien"))
+	view.mediendateien_label = QLabel("Mediendateien")
+	view.mediendateien_label.setFixedHeight(24)
+	left.addWidget(view.mediendateien_label)
 	left.addWidget(view.search_bar)
-	left.addWidget(view.file_list, 1)
+	# Höhe der Mediendateien-Liste begrenzen, damit sie nicht bis zum
+	# Watchfolder-Button durchzieht. Der entstandene vertikale Platz dient
+	# künftigen Suchfunktionen innerhalb der Medienliste.
+	view.file_list.setMaximumHeight(220)
+	view.file_list.setMinimumHeight(120)
+	left.addWidget(view.file_list, 0)
+	# Vertikaler Freiraum zwischen Mediendateien-Liste und Watchfolder-Button,
+	# der für geplante Suchfunktionen innerhalb der Medienliste genutzt werden kann.
+	left.addStretch(1)
 	left.addWidget(view.btn_scan)
 
 	right = QVBoxLayout()

@@ -29,13 +29,15 @@ def build_metadata_search_tab(view):
 	scroll_layout.addSpacing(8)
 
 	# Metadaten-Suchwörter laden und UI füllen
+	# Die Textfelder werden von _terms_group erstellt; hier prüfen, ob sie bereits existieren.
 	try:
-		cfg = get_metadata_search_config()
-		view.txt_meta_software.setPlainText(", ".join(cfg.software))
-		view.txt_meta_manipulation.setPlainText(", ".join(cfg.manipulation))
-		view.txt_meta_video.setPlainText(", ".join(cfg.video))
-		view.txt_meta_camera_brands.setPlainText(", ".join(cfg.camera_brands))
-		view.txt_meta_custom.setPlainText(", ".join(cfg.custom))
+		if hasattr(view, "txt_meta_software"):
+			cfg = get_metadata_search_config()
+			view.txt_meta_software.setPlainText(", ".join(cfg.software))
+			view.txt_meta_manipulation.setPlainText(", ".join(cfg.manipulation))
+			view.txt_meta_video.setPlainText(", ".join(cfg.video))
+			view.txt_meta_camera_brands.setPlainText(", ".join(cfg.camera_brands))
+			view.txt_meta_custom.setPlainText(", ".join(cfg.custom))
 	except Exception as e:
 		import logging
 		logging.getLogger(__name__).warning(

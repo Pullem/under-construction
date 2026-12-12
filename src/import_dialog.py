@@ -257,6 +257,14 @@ class ImportMediaDialog(QDialog):
 		self.input_supplier.setEditable(True)
 		self.input_supplier.setPlaceholderText("Lieferant Name")
 
+		self.btn_all_suppliers = QPushButton("Lieferanten aus allen Fällen")
+		self.btn_all_suppliers.setCheckable(True)
+		self.btn_all_suppliers.setToolTip(
+			"Aktiviert: Lieferanten aus allen Fällen anzeigen.\n"
+			"Deaktiviert: Nur Lieferanten des aktuellen Falls anzeigen."
+		)
+		self.btn_all_suppliers.toggled.connect(self._load_suppliers)
+
 		self._load_suppliers()
 
 		self.input_supplier.currentIndexChanged.connect(self._supplier_selected)
@@ -270,6 +278,7 @@ class ImportMediaDialog(QDialog):
 		self.input_role.setPlaceholderText("Rolle (Zeuge, Polizei, Firma...)")
 
 		supplier_layout.addWidget(self.input_supplier)
+		supplier_layout.addWidget(self.btn_all_suppliers)
 		supplier_layout.addWidget(self.input_contact)
 		supplier_layout.addWidget(self.input_role)
 		layout.addLayout(supplier_layout)
@@ -350,18 +359,17 @@ class ImportMediaDialog(QDialog):
 
 
 	def _load_suppliers(self):
-		conn = self.model.get_connection()
-		if not conn:
-			return
+		case_id = getattr(self.model, "current_case_id", None)
+		show_all = self.btn_all_suppliers.isChecked()
+		names = self.model.get_supplier_names(case_id=None if show_all else case_id)
 
-		try:
-			cur = conn.cursor(dictionary=True)
-			cur.execute("SELECT name FROM suppliers ORDER BY name ASC")
-			rows = cur.fetchall()
-			for r in rows:
-				self.input_supplier.addItem(r["name"])
-		finally:
-			conn.close()
+		current_text = self.input_supplier.currentText()
+		self.input_supplier.clear()
+		for name in names:
+			self.input_supplier.addItem(name)
+		idx = self.input_supplier.findText(current_text)
+		if idx >= 0:
+			self.input_supplier.setCurrentIndex(idx)
 
 
 	def _supplier_selected(self, value):

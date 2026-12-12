@@ -102,8 +102,8 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 			("Hex-Viewer", 6),
 			("Auswertung", 7),
 			("Export", 8),
-			("Einstellungen", 9),
-			("Metadaten-Suchwörter", 10),
+			{"name": "Einstellungen", "expanded": False,
+			 "children": [("Einstellungen", 9), ("Metadaten-Suchwörter", 10)]},
 		]
 
 		for entry in nav_items:

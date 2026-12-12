@@ -92,3 +92,34 @@ class ChainOfCustodyMixin:
 			return row
 		finally:
 			conn.close()
+
+	def get_supplier_names(self, case_id=None):
+		"""Lieferantennamen als Liste.
+
+		Ist case_id gegeben, werden nur Lieferanten zurückgeliefert, die
+		bereits eine Lieferung in diesem Fall haben (über deliveries).
+		Ist case_id None, werden alle Lieferanten zurückgeliefert.
+		"""
+		conn = self.get_connection()
+		if not conn:
+			return []
+
+		try:
+			cur = conn.cursor(dictionary=True)
+			if case_id is not None:
+				cur.execute(
+					"""
+					SELECT DISTINCT s.name
+					FROM suppliers s
+					JOIN deliveries d ON d.supplier_id = s.id
+					WHERE d.case_id = ?
+					ORDER BY s.name ASC
+					""",
+					(case_id,)
+				)
+			else:
+				cur.execute("SELECT name FROM suppliers ORDER BY name ASC")
+			rows = cur.fetchall()
+			return [r["name"] for r in rows]
+		finally:
+			conn.close()
