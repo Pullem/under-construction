@@ -93,38 +93,6 @@ def build_settings_tab(view):
 	view.lbl_tz_info.setStyleSheet("color: #7ddc7d; font-weight: bold; padding-left: 8px;")
 	scroll_layout.addWidget(view.lbl_tz_info)
 
-	# --- Metadaten-Suchwörter ---
-	scroll_layout.addSpacing(25)
-	scroll_layout.addWidget(QLabel("<b>Metadaten-Suchwörter</b>"))
-	scroll_layout.addWidget(QLabel(
-		"Diese Begriffe werden beim Klicken in das Suchfeld „In Metadaten suchen…“ "
-		"als Vorschläge angeboten und über alle Metadaten-Felder (EXIF, XMP, IPTC) gesucht. "
-		"Pro Kategorie eine komma-getrennte Liste. Groß-/Kleinschreibung wird ignoriert."
-	))
-	scroll_layout.addSpacing(8)
-
-	# Software
-	_terms_group(scroll_layout, view, "Software (z. B. photoshop, gimp, lightroom)",
-				 "txt_meta_software", "software")
-	# Manipulation
-	_terms_group(scroll_layout, view, "Manipulations-Indikatoren (z. B. clone, liquify, warp, mask)",
-				 "txt_meta_manipulation", "manipulation")
-	# Video
-	_terms_group(scroll_layout, view, "Video / Encoding (z. B. ffmpeg, handbrake, x264, hevc)",
-				 "txt_meta_video", "video")
-	# Kamera-Marken
-	_terms_group(scroll_layout, view, "Kamera-/Gerätemarken (z. B. canon, nikon, sony, iphone)",
-				 "txt_meta_camera_brands", "camera_brands")
-	# Benutzerdefiniert
-	_terms_group(scroll_layout, view, "Benutzerdefiniert (eigene Keywords, z. B. CREATOR)",
-				 "txt_meta_custom", "custom")
-
-	btn_save_meta = QPushButton("Suchwort-Konfiguration speichern")
-	btn_save_meta.clicked.connect(view._on_save_metadata_search_config)
-	btn_save_meta.setObjectName("btnPrimary")
-	scroll_layout.addWidget(btn_save_meta)
-
-	scroll_layout.addSpacing(10)
 	btn_save = QPushButton("Einstellungen speichern")
 	btn_save.clicked.connect(view._on_save_settings)
 	btn_save.setObjectName("btnPrimary")

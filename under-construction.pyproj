@@ -163,6 +163,8 @@
     <Folder Include="src\presenter\__pycache__\" />
     <Folder Include="src\resources\" />
     <Folder Include="src\resources\icons\" />
+    <Folder Include="src\utils\" />
+    <Folder Include="src\utils\__pycache__\" />
     <Folder Include="src\view\" />
     <Folder Include="src\view\__pycache__\" />
     <Folder Include="src\workers\" />
@@ -692,6 +694,12 @@
     <Content Include="src\presenter\__pycache__\import_media.cpython-314.pyc" />
     <Content Include="src\presenter\__pycache__\scan.cpython-314.pyc" />
     <Content Include="src\presenter\__pycache__\__init__.cpython-314.pyc" />
+    <Content Include="src\utils\__pycache__\config_validator.cpython-314.pyc" />
+    <Content Include="src\utils\__pycache__\errors.cpython-314.pyc" />
+    <Content Include="src\utils\__pycache__\gpu_config.cpython-314.pyc" />
+    <Content Include="src\utils\__pycache__\logging_config.cpython-314.pyc" />
+    <Content Include="src\utils\__pycache__\metadata_search_config.cpython-314.pyc" />
+    <Content Include="src\utils\__pycache__\__init__.cpython-314.pyc" />
     <Content Include="src\view\__pycache__\forensic_view.cpython-314.pyc" />
     <Content Include="src\view\__pycache__\main_window.cpython-314.pyc" />
     <Content Include="src\view\__pycache__\metadata_tabs.cpython-314.pyc" />
@@ -735,6 +743,12 @@
     <Compile Include="src\timeline_window.py" />
     <Compile Include="src\utils.py" />
     <Compile Include="src\overlay.py" />
+    <Compile Include="src\utils\config_validator.py" />
+    <Compile Include="src\utils\errors.py" />
+    <Compile Include="src\utils\gpu_config.py" />
+    <Compile Include="src\utils\logging_config.py" />
+    <Compile Include="src\utils\metadata_search_config.py" />
+    <Compile Include="src\utils\__init__.py" />
     <Compile Include="src\view\ffmpeg_presets.py" />
     <Compile Include="src\view\forensic_view.py" />
     <Compile Include="src\view\hex_view.py" />

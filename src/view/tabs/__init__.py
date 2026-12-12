@@ -9,6 +9,7 @@ from .settings_tab import build_settings_tab
 from .hex_tab import build_hex_tab
 from .analysis_tab import build_analysis_tab, build_placeholder_tab
 from .widgets import AspectFitLabel, AnalysisTabWidget
+from .metadata_search_tab import build_metadata_search_tab
 
 __all__ = [
 	"build_case_tab",
@@ -24,6 +25,7 @@ __all__ = [
 	"build_placeholder_tab",
 	"AspectFitLabel",
 	"AnalysisTabWidget",
+	"build_metadata_search_tab",
 ]
 
 

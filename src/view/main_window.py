@@ -6,7 +6,8 @@ from PyQt6.QtCore import pyqtSignal, Qt
 
 from .tabs import (build_case_tab, build_import_tab, build_metadata_tab,
 	build_videos_tab, build_bilder_tab, build_settings_tab,
-	build_hex_tab, build_analysis_tab, build_placeholder_tab)
+	build_hex_tab, build_analysis_tab, build_placeholder_tab,
+	build_metadata_search_tab)
 from .mixins import (DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 	HexControlsMixin, CaseControlsMixin, MediaListMixin)
 
@@ -72,6 +73,7 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 		build_analysis_tab(self)      # 7
 		build_placeholder_tab(self, "Export")  # 8
 		build_settings_tab(self)      # 9
+		build_metadata_search_tab(self)  # 10 - Metadaten-Suchwörter als Unterseite von Einstellungen
 
 		# Baum-Navigation aufbauen
 		self._build_nav_tree()
@@ -101,6 +103,7 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 			("Auswertung", 7),
 			("Export", 8),
 			("Einstellungen", 9),
+			("Metadaten-Suchwörter", 10),
 		]
 
 		for entry in nav_items:

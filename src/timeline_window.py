@@ -213,7 +213,7 @@ class _RulerScene(QGraphicsScene):
 			tick.setPen(QPen(QColor("#aaaaaa"), 1))
 			self.addItem(tick)
 			if i % label_every == 0 or i == num_ticks:
-				label = QGraphicsSimpleTextItem(t.strftime("%d.%m.%Y\n%H:%M"))
+				label = QGraphicsSimpleTextItem(t.strftime("%d.%m.%Y\n%H:%M:%S"))
 				label.setPos(x - 30, ruler_y + 2)
 				label.setBrush(QBrush(QColor("#aaaaaa")))
 				f = QFont("Segoe UI", 7)
