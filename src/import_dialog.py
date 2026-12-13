@@ -195,7 +195,13 @@ class ImportWorker(QRunnable):
 
 							if row:
 								media_id = row["id"]
+								logger.info("ImportWorker: link media_id=%s to delivery_id=%s for file %s", media_id, delivery_id, dest.name)
 								self.model.link_media_to_delivery(media_id, delivery_id)
+								logger.info("ImportWorker: media_deliveries link created for file %s", dest.name)
+							else:
+								logger.warning("ImportWorker: media_files row not found for hash %s (file %s)", f_hash, dest.name)
+						else:
+							logger.warning("ImportWorker: keine DB-Verbindung für media_deliveries-Verknüpfung (file %s)", dest.name)
 
 						self.signals.file_done.emit({
 							"src": str(src_path),

@@ -75,9 +75,72 @@ class FileOpsMixin:
 			preview_path = self._find_preview_path(row.get('file_path'))
 			self._load_thumbnail_async(preview_path)
 
+			# Import-Informationen der ausgewählten Datei laden und
+			# in den nicht-editierbaren Anzeigebereich schreiben.
+			self._load_media_import_info(file_name)
+
 		worker = DbWorker(self.model, _query)
 		worker.signals.result.connect(_on_result)
 		worker.signals.error.connect(lambda e: logger.error("Failed to load file details: %s", e))
+		self.threadpool.start(worker)
+
+	def _load_media_import_info(self, file_name):
+		"""Lädt die beim Import gespeicherten Lieferanten-/Liefer-Infos
+		für die angegebene Mediendatei und schreibt sie in die
+		nicht-editierbaren Anzeigebereich der View."""
+		if not file_name:
+			return
+
+		def _query(model):
+			conn = model.get_connection()
+			if not conn:
+				return None
+			try:
+				cur = conn.cursor()
+				case_id = model.current_case_id
+				logger.debug("_load_media_import_info: case_id=%s, file_name=%s", case_id, file_name)
+				if not case_id:
+					logger.warning("_load_media_import_info: current_case_id nicht gesetzt")
+					return None
+				cur.execute(
+					"""
+					SELECT s.name, s.contact, s.role, s.notes, d.description
+					FROM media_files mf
+					JOIN media_deliveries md ON md.media_id = mf.id
+					JOIN deliveries d ON d.id = md.delivery_id
+					JOIN suppliers s ON s.id = d.supplier_id
+					WHERE mf.file_name = ? AND mf.case_id = ?
+					ORDER BY d.delivered_at DESC, d.id DESC
+					LIMIT 1
+					""",
+					(file_name, case_id),
+				)
+				row = cur.fetchone()
+				logger.debug("_load_media_import_info: query result=%s", row)
+				return row
+			finally:
+				conn.close()
+
+		def _on_result(row):
+			if not row:
+				logger.info("_load_media_import_info: keine Import-Informationen für Datei '%s' gefunden", file_name)
+				self.view.media_info_supplier.setText("")
+				self.view.media_info_contact.setText("")
+				self.view.media_info_role.setText("")
+				self.view.media_info_notes.setText("")
+				self.view.media_info_description.setText("")
+				return
+			self.view.media_info_supplier.setText(row[0] or "")
+			self.view.media_info_contact.setText(row[1] or "")
+			self.view.media_info_role.setText(row[2] or "")
+			self.view.media_info_notes.setText(row[3] or "")
+			self.view.media_info_description.setText(row[4] or "")
+			logger.info("_load_media_import_info: Import-Informationen für Datei '%s' geladen: Lieferant=%s", file_name, row[0])
+
+		worker = DbWorker(self.model, _query)
+		worker.signals.result.connect(_on_result)
+		worker.signals.error.connect(
+			lambda e: logger.error("Failed to load media import info: %s", e))
 		self.threadpool.start(worker)
 
 	def _load_thumbnail_async(self, path):

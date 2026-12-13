@@ -1,3 +1,8 @@
+import logging
+
+logger = logging.getLogger(__name__)
+
+
 class ChainOfCustodyMixin:
 	def create_supplier(self, name, contact=None, role=None, notes=None):
 		conn = self.get_connection()
@@ -68,6 +73,7 @@ class ChainOfCustodyMixin:
 				(delivery_id, media_id)
 			)
 			conn.commit()
+			logger.info("ChainOfCustody: linked media_id=%s to delivery_id=%s", media_id, delivery_id)
 		finally:
 			conn.close()
 
