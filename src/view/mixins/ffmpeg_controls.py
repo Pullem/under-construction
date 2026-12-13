@@ -6,14 +6,43 @@ import subprocess
 import logging
 from datetime import datetime, timedelta
 
+import numpy as np
+
 from PyQt6.QtWidgets import QMessageBox
 from PyQt6.QtCore import QTime
+from PyQt6.QtGui import QPixmap, QImage
 
 from ..image_enhance_widget import ImageEnhanceWindow
 from ..tabs import active_media_prefix
 
 
 logger = logging.getLogger(__name__)
+
+
+# "hot" Lookup-Tabelle (schwarz → rot → gelb → weiß) für die ELA-Fehlermap.
+# Entspricht der Colormap, die in AnalysisTabWidget für den ELA-Modus verwendet wird.
+_HOT_LUT = np.zeros((256, 3), dtype=np.uint8)
+_x = np.arange(256, dtype=np.float32) / 255.0
+_HOT_LUT[:, 0] = np.clip(_x / 0.33, 0, 1) * 255   # R
+_HOT_LUT[:, 1] = np.clip((_x - 0.33) / 0.33, 0, 1) * 255  # G
+_HOT_LUT[:, 2] = np.clip((_x - 0.66) / 0.34, 0, 1) * 255  # B
+
+# Blau → Weiß → Rot für Resampling-Residuals (negativ = blau, 0 = weiß, positiv = rot)
+_COOLWARM_LUT = np.zeros((256, 3), dtype=np.uint8)
+_x = np.arange(256, dtype=np.float32) / 255.0
+_COOLWARM_LUT[:, 0] = np.clip(_x * 2 - 1, 0, 1) * 255      # R: 0 bei 0.0-0.5, 255 bei 1.0
+_COOLWARM_LUT[:, 1] = (1.0 - np.abs(_x * 2 - 1)) * 255     # G: 255 bei 0.5, 0 bei 0.0 und 1.0
+_COOLWARM_LUT[:, 2] = np.clip(1 - _x * 2, 0, 1) * 255      # B: 255 bei 0.0, 0 bei 0.5-1.0
+
+# "inferno"-ähnliche Heatmap (schwarz → dunkelrot → orange → gelb → weiß)
+# für die JPEG-Blockiness-Map.
+_INFERNO_LUT = np.zeros((256, 3), dtype=np.uint8)
+_x = np.arange(256, dtype=np.float32) / 255.0
+_INFERNO_LUT[:, 0] = np.clip(_x * 1.6 - 0.2, 0, 1) * 255   # R
+_INFERNO_LUT[:, 1] = np.clip(_x * 1.4 - 0.4, 0, 1) * 255   # G
+_INFERNO_LUT[:, 2] = np.clip(_x * 1.0 - 0.6, 0, 1) * 255   # B
+
+
 class FFmpegControlsMixin:
 	"""Steuerung der FFmpeg-/Analyse-Buttons und Ergebnisanzeige."""
 
@@ -132,6 +161,11 @@ class FFmpegControlsMixin:
 		if fl_proc:
 			fl_proc.setText(os.path.basename(path))
 			fl_proc.setToolTip(path)
+		# ELA-/Copy-Move-Vorschau zurücksetzen, damit keine veraltete Map angezeigt wird
+		analysis_preview = getattr(self, "bild_analysis_preview", None)
+		if analysis_preview is not None:
+			analysis_preview.clear()
+			analysis_preview.setText("Keine Analyse")
 		self._update_ffmpeg_encoded_date(path)
 		try:
 			self.set_hex_file(path)
@@ -147,6 +181,20 @@ class FFmpegControlsMixin:
 				self._enhance_window.load_image(path)
 		except Exception as e:
 			logger.warning("_enhance_window.load_image failed: %s", e)
+
+		# Bildvorschau im Bilder-Analysen-Tab aktualisieren, damit der Nutzer
+		# erkennt, mit welcher Datei er arbeitet.
+		try:
+			bild_img = getattr(self, "bild_image_label", None)
+			if bild_img is not None and path:
+				pix = QPixmap(path)
+				if not pix.isNull():
+					bild_img.setPixmap(pix)
+				else:
+					bild_img.clear()
+					bild_img.setText("Keine Vorschau verfügbar")
+		except Exception as e:
+			logger.warning("bild preview update failed: %s", e)
 
 	def _update_ffmpeg_encoded_date(self, path):
 		label = None
@@ -232,7 +280,147 @@ class FFmpegControlsMixin:
 			return
 		self.sensitivity_requested.emit(path, prefix)
 
+	def _show_ela_in_preview(self, data):
+		"""Zeichnet die ELA-Fehlermap (farbig, „hot“-Colormap) rechts neben das Originalbild im Preview."""
+		analysis_label = getattr(self, "bild_analysis_preview", None)
+		if analysis_label is None:
+			return
+		diff = data.get("diff") if data else None
+		if diff is None:
+			analysis_label.clear()
+			analysis_label.setText("Keine ELA-Daten")
+			return
+		try:
+			arr = np.nan_to_num(np.asarray(diff, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0)
+			arr = np.clip(arr, 0, None)
+			# 99.9er-Perzentil als vmax (gleich wie im Ergebnis-Tab), damit
+			# einzelne helle Ausreißer die gesamte Skala nicht aufblähen.
+			vmax = float(max(np.percentile(arr.ravel(), 99.9), 1.0))
+			norm = np.clip(arr / vmax * 255.0, 0, 255).astype(np.uint8)
+			rgb = _HOT_LUT[norm]  # (h, w, 3) farbig
+			h, w = rgb.shape[:2]
+			rgb = np.ascontiguousarray(rgb)
+			pix = QPixmap.fromImage(
+				QImage(rgb.tobytes(), w, h, 3 * w, QImage.Format.Format_RGB888)
+			)
+			analysis_label.setPixmap(pix)
+		except Exception as e:
+			logger.warning("ela preview rendering failed: %s", e)
+			analysis_label.clear()
+			analysis_label.setText("ELA-Vorschau fehlgeschlagen")
+
+	def _show_copymove_in_preview(self, data):
+		"""Zeichnet die Copy-Move-Visualisierung rechts neben das Originalbild im Preview."""
+		analysis_label = getattr(self, "bild_analysis_preview", None)
+		if analysis_label is None:
+			return
+		vis = data.get("vis") if data else None
+		if vis is None:
+			analysis_label.clear()
+			analysis_label.setText("Keine Copy-Move-Daten")
+			return
+		try:
+			arr = np.ascontiguousarray(np.asarray(vis, dtype=np.uint8))
+			if arr.ndim == 2:
+				# Graustufen → RGB
+				rgb = np.stack([arr, arr, arr], axis=-1)
+			elif arr.ndim == 3 and arr.shape[2] == 3:
+				rgb = arr
+			else:
+				analysis_label.clear()
+				analysis_label.setText("Copy-Move-Vorschau nicht darstellbar")
+				return
+			h, w = rgb.shape[:2]
+			pix = QPixmap.fromImage(
+				QImage(rgb.tobytes(), w, h, 3 * w, QImage.Format.Format_RGB888)
+			)
+			analysis_label.setPixmap(pix)
+		except Exception as e:
+			logger.warning("copymove preview rendering failed: %s", e)
+			analysis_label.clear()
+			analysis_label.setText("Copy-Move-Vorschau fehlgeschlagen")
+
+	def _show_resample_in_preview(self, data):
+		"""Zeichnet das Resampling-Residual (blau-weiß-rot) rechts neben das Originalbild im Preview."""
+		analysis_label = getattr(self, "bild_analysis_preview", None)
+		if analysis_label is None:
+			return
+		res = data.get("res") if data else None
+		v_lim = data.get("v_lim", 1.0) if data else 1.0
+		if res is None:
+			analysis_label.clear()
+			analysis_label.setText("Keine Resampling-Daten")
+			return
+		try:
+			arr = np.nan_to_num(np.asarray(res, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0)
+			arr = np.clip(arr, -v_lim, v_lim)
+			norm = ((arr + v_lim) / (2.0 * v_lim) * 255.0).astype(np.uint8)
+			rgb = _COOLWARM_LUT[norm]  # (h, w, 3) farbig
+			h, w = rgb.shape[:2]
+			rgb = np.ascontiguousarray(rgb)
+			pix = QPixmap.fromImage(
+				QImage(rgb.tobytes(), w, h, 3 * w, QImage.Format.Format_RGB888)
+			)
+			analysis_label.setPixmap(pix)
+		except Exception as e:
+			logger.warning("resample preview rendering failed: %s", e)
+			analysis_label.clear()
+			analysis_label.setText("Resampling-Vorschau fehlgeschlagen")
+
+	def _show_jpeggrid_in_preview(self, data):
+		"""Zeichnet die JPEG-Blockiness-Map (inferno) mit dem Grid-Overlay
+		(grün = konsistent, rot = abweichend) rechts neben das Originalbild im Preview."""
+		analysis_label = getattr(self, "bild_analysis_preview", None)
+		if analysis_label is None:
+			return
+		block = data.get("block") if data else None
+		overlay = data.get("overlay") if data else None
+		alpha = data.get("alpha") if data else None
+		block_vmax = data.get("block_vmax", 1.0) if data else 1.0
+		if block is None or not block.size:
+			analysis_label.clear()
+			analysis_label.setText("Kein JPEG-Blockraster erkannt")
+			return
+		try:
+			# Blockiness normalisieren und mit Inferno-LUT einfärben
+			arr = np.nan_to_num(np.asarray(block, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0)
+			arr = np.clip(arr, 0, None)
+			vmax = float(max(block_vmax, 1e-6))
+			norm = np.clip(arr / vmax * 255.0, 0, 255).astype(np.uint8)
+			rgb = _INFERNO_LUT[norm]  # (h, w, 3)
+
+			# Grid-Overlay halbtransparent darüber legen
+			if overlay is not None and alpha is not None:
+				ov = np.clip(np.asarray(overlay, dtype=np.float32), 0, 1)
+				al = np.clip(np.asarray(alpha, dtype=np.float32), 0, 1)
+				if ov.shape[:2] == rgb.shape[:2] and al.shape == rgb.shape[:2]:
+					al3 = np.stack([al, al, al], axis=-1)
+					rgb = (rgb * (1.0 - al3 * 0.6) + ov * 255.0 * (al3 * 0.6)).astype(np.uint8)
+
+			h, w = rgb.shape[:2]
+			rgb = np.ascontiguousarray(rgb)
+			pix = QPixmap.fromImage(
+				QImage(rgb.tobytes(), w, h, 3 * w, QImage.Format.Format_RGB888)
+			)
+			analysis_label.setPixmap(pix)
+		except Exception as e:
+			logger.warning("jpeggrid preview rendering failed: %s", e)
+			analysis_label.clear()
+			analysis_label.setText("JPEG-Grid-Vorschau fehlgeschlagen")
+
 	def show_analysis_result(self, prefix, mode, data):
+		# ELA-, Copy-Move-, Resampling- und JPEG-Grid-Ergebnisse werden rechts
+		# neben das Originalbild im Preview-Fenster angezeigt, nicht mehr im Ergebnis-Tab.
+		if prefix == "bild" and mode in ("ela", "copymove", "resample", "jpeggrid"):
+			if mode == "ela":
+				self._show_ela_in_preview(data)
+			elif mode == "copymove":
+				self._show_copymove_in_preview(data)
+			elif mode == "resample":
+				self._show_resample_in_preview(data)
+			else:
+				self._show_jpeggrid_in_preview(data)
+			return
 		widget = getattr(self, f"{prefix}_tab_{mode}", None)
 		if widget is None or data is None:
 			return

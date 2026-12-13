@@ -24,12 +24,8 @@ def build_metadata_tab(view):
 	view.mediendateien_label.setFixedHeight(24)
 	left.addWidget(view.mediendateien_label)
 	left.addWidget(view.search_bar)
-	# Höhe der Mediendateien-Liste begrenzen, damit sie nicht bis zum
-	# Watchfolder-Button durchzieht. Der entstandene vertikale Platz dient
-	# künftigen Suchfunktionen innerhalb der Medienliste.
-	view.file_list.setMaximumHeight(220)
 	view.file_list.setMinimumHeight(120)
-	left.addWidget(view.file_list, 0)
+	left.addWidget(view.file_list, 1)
 
 	# Nicht-editierbares Anzeigefeld: Import-Informationen der ausgewählten
 	# Mediendatei (Lieferant, Kontakt, Rolle, Notizen, Beschreibung).
@@ -89,7 +85,6 @@ def build_metadata_tab(view):
 	btn_search_layout.addWidget(view.btn_media_clear)
 	left.addLayout(btn_search_layout)
 
-	left.addStretch(1)
 	left.addWidget(view.btn_scan)
 
 	right = QVBoxLayout()

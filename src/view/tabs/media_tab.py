@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
 							 QProgressBar, QSizePolicy, QGroupBox)
 from PyQt6.QtCore import Qt, QTime
 
-from .widgets import AnalysisTabWidget
+from .widgets import AnalysisTabWidget, AspectFitLabel
 from ..trim_widget import TrimWidget
 from ..ffmpeg_presets import (preset_trim, preset_frames, preset_audio,
 	preset_timecode, preset_container, preset_hash, preset_custom,
@@ -545,7 +545,7 @@ def build_bilder_analyses_tab(view):
 	analyses_inner.addLayout(analysis_toolbar)
 	layout.addWidget(analyses_group)
 
-	# Generisches Ergebnis-Feld für ffprobe-Analyse (Stream-Übersicht, Quick-Check, …)
+	# Generisches Ergebnis-Feld (Stream-Übersicht, Quick-Check, …) + Bildvorschau daneben
 	bild_result = QPlainTextEdit()
 	bild_result.setReadOnly(True)
 	bild_result.setStyleSheet(
@@ -554,30 +554,33 @@ def build_bilder_analyses_tab(view):
 		"selection-background-color: #1e4d2b; selection-color: #e8ffe8;"
 	)
 	setattr(view, "bild_result", bild_result)
-	layout.addWidget(bild_result, 1)
 
-	# Ergebnis-Tabs (ELA, Copy-Move, Resampling, JPEG Grid)
-	result_tabs = QTabWidget()
-	result_tabs.setDocumentMode(True)
+	bild_preview = AspectFitLabel("Kein Bild ausgewählt")
+	bild_preview.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+	bild_preview.setStyleSheet(
+		"background-color: #1a1a1a; color: #8a8a8a; "
+		"border: 1px solid #333333; border-radius: 4px;"
+	)
+	bild_preview.setMinimumSize(200, 150)
+	setattr(view, "bild_image_label", bild_preview)
 
-	tab_modes = [
-		("ela", "ELA"),
-		("copymove", "Copy-Move"),
-		("resample", "Resampling/Rauschen"),
-		("jpeggrid", "JPEG Grid"),
-	]
-	for tab_mode, tab_title in tab_modes:
-		tab_w = AnalysisTabWidget(tab_mode)
-		tab_w.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
-		tab_w.setMinimumSize(0, 0)
-		setattr(view, f"bild_tab_{tab_mode}", tab_w)
-		setattr(view, f"bild_tab_{tab_mode}_error_map", tab_w.map_widget)
-		setattr(view, f"bild_tab_{tab_mode}_histogram", tab_w.hist_widget)
-		result_tabs.addTab(tab_w, tab_title)
+	ela_preview = AspectFitLabel("Keine Analyse")
+	ela_preview.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+	ela_preview.setStyleSheet(
+		"background-color: #1a1a1a; color: #8a8a8a; "
+		"border: 1px solid #333333; border-radius: 4px;"
+	)
+	ela_preview.setMinimumSize(200, 150)
+	setattr(view, "bild_analysis_preview", ela_preview)
 
-	setattr(view, "bild_result_tabs", result_tabs)
-	result_tabs.tabBar().setVisible(False)
-	layout.addWidget(result_tabs, 1)
+	preview_splitter = QSplitter(Qt.Orientation.Horizontal)
+	preview_splitter.addWidget(bild_result)
+	preview_splitter.addWidget(bild_preview)
+	preview_splitter.addWidget(ela_preview)
+	preview_splitter.setStretchFactor(0, 1)  # Textfeld 1/3
+	preview_splitter.setStretchFactor(1, 1)  # Originalbild 1/3
+	preview_splitter.setStretchFactor(2, 1)  # Analyse-Vorschau 1/3
+	layout.addWidget(preview_splitter, 1)
 
 	view.content_stack.addWidget(widget)
 
