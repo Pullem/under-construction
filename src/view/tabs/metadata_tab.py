@@ -2,7 +2,7 @@
 
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
 							 QLineEdit, QPushButton, QListWidget, QTabWidget,
-							 QCompleter)
+							 QCompleter, QGroupBox, QFormLayout)
 from PyQt6.QtCore import Qt
 from src.view.tabs.widgets import AspectFitLabel
 from src.utils.metadata_search_config import get_metadata_search_config
@@ -30,8 +30,65 @@ def build_metadata_tab(view):
 	view.file_list.setMaximumHeight(220)
 	view.file_list.setMinimumHeight(120)
 	left.addWidget(view.file_list, 0)
-	# Vertikaler Freiraum zwischen Mediendateien-Liste und Watchfolder-Button,
-	# der für geplante Suchfunktionen innerhalb der Medienliste genutzt werden kann.
+
+	# Nicht-editierbares Anzeigefeld: Import-Informationen der ausgewählten
+	# Mediendatei (Lieferant, Kontakt, Rolle, Notizen, Beschreibung).
+	view.media_info_group = QGroupBox("Import-Informationen (ausgewählte Datei)")
+	media_info_layout = QFormLayout()
+	view.media_info_supplier = QLineEdit()
+	view.media_info_supplier.setReadOnly(True)
+	view.media_info_contact = QLineEdit()
+	view.media_info_contact.setReadOnly(True)
+	view.media_info_role = QLineEdit()
+	view.media_info_role.setReadOnly(True)
+	view.media_info_notes = QLineEdit()
+	view.media_info_notes.setReadOnly(True)
+	view.media_info_description = QLineEdit()
+	view.media_info_description.setReadOnly(True)
+	media_info_layout.addRow("Lieferant:", view.media_info_supplier)
+	media_info_layout.addRow("Kontakt:", view.media_info_contact)
+	media_info_layout.addRow("Rolle:", view.media_info_role)
+	media_info_layout.addRow("Notizen:", view.media_info_notes)
+	media_info_layout.addRow("Beschreibung:", view.media_info_description)
+	view.media_info_group.setLayout(media_info_layout)
+	left.addWidget(view.media_info_group)
+
+	# Suchformular für Import-Informationen (Lieferant, Kontakt, Rolle,
+	# Notizen, Beschreibung). Damit können Mediendateien gefiltert werden,
+	# die zum angegebenen Import passen.
+	view.media_search_group = QGroupBox("Suche nach Import-Informationen")
+	media_search_layout = QFormLayout()
+	view.media_supplier_input = QLineEdit()
+	view.media_supplier_input.setPlaceholderText("Lieferant")
+	view.media_contact_input = QLineEdit()
+	view.media_contact_input.setPlaceholderText("Kontakt (Telefon / Email)")
+	view.media_role_input = QLineEdit()
+	view.media_role_input.setPlaceholderText("Rolle (Zeuge, Polizei, Firma...)")
+	view.media_notes_input = QLineEdit()
+	view.media_notes_input.setPlaceholderText("Notizen")
+	view.media_description_input = QLineEdit()
+	view.media_description_input.setPlaceholderText("Beschreibung der Lieferung")
+	media_search_layout.addRow("Lieferant:", view.media_supplier_input)
+	media_search_layout.addRow("Kontakt:", view.media_contact_input)
+	media_search_layout.addRow("Rolle:", view.media_role_input)
+	media_search_layout.addRow("Notizen:", view.media_notes_input)
+	media_search_layout.addRow("Beschreibung:", view.media_description_input)
+	view.media_search_group.setLayout(media_search_layout)
+	left.addWidget(view.media_search_group)
+
+	btn_search_layout = QHBoxLayout()
+	view.btn_media_search = QPushButton("Suchen")
+	view.btn_media_search.setToolTip(
+		"Mediendateien filtern, die zu den oben angegebenen Import-Informationen passen."
+	)
+	view.btn_media_clear = QPushButton("Alle anzeigen")
+	view.btn_media_clear.setToolTip(
+		"Filter zurücksetzen und alle Mediendateien anzeigen"
+	)
+	btn_search_layout.addWidget(view.btn_media_search)
+	btn_search_layout.addWidget(view.btn_media_clear)
+	left.addLayout(btn_search_layout)
+
 	left.addStretch(1)
 	left.addWidget(view.btn_scan)
 
@@ -109,6 +166,14 @@ def build_metadata_tab(view):
 	view.file_list.itemClicked.connect(
 		lambda item: view.file_selected.emit(item.text())
 	)
+	view.btn_media_search.clicked.connect(lambda: view.media_search_requested.emit(
+		view.media_supplier_input.text(),
+		view.media_contact_input.text(),
+		view.media_role_input.text(),
+		view.media_notes_input.text(),
+		view.media_description_input.text(),
+	))
+	view.btn_media_clear.clicked.connect(lambda: view.media_search_requested.emit("", "", "", "", ""))
 
 	view.content_stack.addWidget(widget)
 

@@ -17,6 +17,7 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 	scan_requested = pyqtSignal()
 	search_changed = pyqtSignal(str)
 	file_selected = pyqtSignal(str)
+	media_search_requested = pyqtSignal(str, str, str, str, str)
 	import_media_requested = pyqtSignal()
 	case_selected = pyqtSignal(object)
 	create_case_requested = pyqtSignal(str, str, object, object)

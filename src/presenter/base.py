@@ -40,6 +40,7 @@ class PresenterBase:
 		self.view.scan_requested.connect(self.handle_scan)
 		self.view.search_changed.connect(self.handle_search)
 		self.view.file_selected.connect(self.load_file_details)
+		self.view.media_search_requested.connect(self.handle_media_search)
 		self.view.tabs.currentChanged.connect(self.track_tab_change)
 		self.view.nav_tree.itemClicked.connect(self._on_nav_tree_item_clicked)
 

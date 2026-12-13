@@ -157,3 +157,67 @@ class FileOpsMixin:
 
 	def handle_search(self, query):
 		self.view.apply_row_filter(query)
+
+	def handle_media_search(self, supplier, contact, role, notes, description):
+		"""Filtert Mediendateien nach Import-Informationen (Lieferant, Kontakt,
+		Rolle, Notizen, Beschreibung).
+
+		Die Abfrage join't media_files über media_deliveries und deliveries mit
+		suppliers und liefert nur Dateien zurück, bei denen mindestens eines der
+		gefüllten Suchfelder (LIKE, case-insensitiv) mit den beim Import
+		gespeicherten Angaben übereinstimmt.
+		"""
+		def _query(model):
+			conn = model.get_connection()
+			if not conn:
+				return []
+			try:
+				cur = conn.cursor()
+				case_id = model.current_case_id
+				if not case_id:
+					return []
+
+				conditions = []
+				params = [case_id]
+
+				if supplier.strip():
+					conditions.append("s.name LIKE ?")
+					params.append(f"%{supplier.strip()}%")
+				if contact.strip():
+					conditions.append("s.contact LIKE ?")
+					params.append(f"%{contact.strip()}%")
+				if role.strip():
+					conditions.append("s.role LIKE ?")
+					params.append(f"%{role.strip()}%")
+				if notes.strip():
+					conditions.append("s.notes LIKE ?")
+					params.append(f"%{notes.strip()}%")
+				if description.strip():
+					conditions.append("d.description LIKE ?")
+					params.append(f"%{description.strip()}%")
+
+				where_clause = ""
+				if conditions:
+					where_clause = " AND (" + " OR ".join(conditions) + ")"
+
+				query = f"""
+					SELECT DISTINCT mf.file_name
+					FROM media_files mf
+					JOIN media_deliveries md ON md.media_id = mf.id
+					JOIN deliveries d ON d.id = md.delivery_id
+					JOIN suppliers s ON s.id = d.supplier_id
+					WHERE mf.case_id = ?
+					{where_clause}
+					ORDER BY mf.created_at DESC
+				"""
+				cur.execute(query, params)
+				files = [r[0] for r in cur.fetchall()]
+				return files
+			finally:
+				conn.close()
+
+		worker = DbWorker(self.model, _query)
+		worker.signals.result.connect(self.view.update_file_list)
+		worker.signals.error.connect(
+			lambda e: logger.error("Media search failed: %s", e))
+		self.threadpool.start(worker)

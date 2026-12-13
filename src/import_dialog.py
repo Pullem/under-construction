@@ -237,7 +237,7 @@ class ImportMediaDialog(QDialog):
 	def __init__(self, model, parent=None):
 		super().__init__(parent)
 		self.setWindowTitle("Import Media")
-		self.setMinimumSize(700, 500)
+		self.setMinimumSize(800, 500)
 		self.model = model
 		self.threadpool = QThreadPool()
 		self.files = []
@@ -255,7 +255,11 @@ class ImportMediaDialog(QDialog):
 
 		self.input_supplier = QComboBox()
 		self.input_supplier.setEditable(True)
-		self.input_supplier.setPlaceholderText("Lieferant Name")
+		# Mindestbreite, damit der Platzhalter "Lieferant" vollständig sichtbar ist.
+		self.input_supplier.setMinimumWidth(180)
+		# Platzhalter explizit auf dem internen QLineEdit setzen,
+		# damit er auch angezeigt wird, wenn kein Eintrag gewählt ist.
+		self.input_supplier.lineEdit().setPlaceholderText("Lieferant")
 
 		self.btn_all_suppliers = QPushButton("Lieferanten aus allen Fällen")
 		self.btn_all_suppliers.setCheckable(True)
@@ -279,9 +283,13 @@ class ImportMediaDialog(QDialog):
 
 		supplier_layout.addWidget(self.input_supplier)
 		supplier_layout.addWidget(self.btn_all_suppliers)
-		supplier_layout.addWidget(self.input_contact)
-		supplier_layout.addWidget(self.input_role)
 		layout.addLayout(supplier_layout)
+
+		# Kontakt und Rolle in einer eigenen Zeile zwischen Lieferant und Tatzeit
+		supplier_detail_layout = QHBoxLayout()
+		supplier_detail_layout.addWidget(self.input_contact)
+		supplier_detail_layout.addWidget(self.input_role)
+		layout.addLayout(supplier_detail_layout)
 
 		meta_layout = QHBoxLayout()
 
@@ -370,6 +378,11 @@ class ImportMediaDialog(QDialog):
 		idx = self.input_supplier.findText(current_text)
 		if idx >= 0:
 			self.input_supplier.setCurrentIndex(idx)
+		else:
+			# Kein passender Eintrag in der neuen Liste – Feld leeren,
+			# damit der Platzhalter "Lieferant" sichtbar wird.
+			self.input_supplier.setCurrentIndex(-1)
+			self.input_supplier.lineEdit().clear()
 
 
 	def _supplier_selected(self, value):
