@@ -60,9 +60,9 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 			"QTreeWidget::item:selected { color: #000000; "
 			"background-color: QLinearGradient( x1: 0, y1: 0, x2: 0, y2: 1, "
 			"stop: 0 #ffa02f, stop: 1 #d7801a ); }"
-			"QTreeWidget::item:hover:!selected { color: #000000; "
+			"QTreeWidget::item:hover:!selected { color: #e6e6e6; "
 			"background-color: QLinearGradient( x1: 0, y1: 0, x2: 0, y2: 1, "
-			"stop: 0 #ffa02f, stop: 1 #ca0619 ); }"
+			"stop: 0 #4a3d32, stop: 1 #3d322a ); }"
 			"QTreeWidget::branch { background: transparent; }"
 		)
 
