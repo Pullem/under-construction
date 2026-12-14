@@ -464,6 +464,7 @@ def build_bilder_analyses_tab(view):
 			bs.setMaximumWidth(80)
 			setattr(view, "bild_resample_block_size", bs)
 			rs_layout.addWidget(bs)
+			bs.currentIndexChanged.connect(lambda: view._on_ffprobe_analyse("resample"))
 
 			rs_layout.addWidget(QLabel("Rausch-Schwelle (CV):"))
 			cv = QComboBox()
@@ -475,6 +476,7 @@ def build_bilder_analyses_tab(view):
 			cv.setMaximumWidth(80)
 			setattr(view, "bild_resample_cv_threshold", cv)
 			rs_layout.addWidget(cv)
+			cv.currentIndexChanged.connect(lambda: view._on_ffprobe_analyse("resample"))
 
 			analysis_toolbar.addWidget(rs_frame)
 
@@ -506,6 +508,7 @@ def build_bilder_analyses_tab(view):
 			region.setMaximumWidth(100)
 			setattr(view, "bild_jpeggrid_region", region)
 			jg_layout.addWidget(region)
+			region.currentIndexChanged.connect(lambda: view._on_ffprobe_analyse("jpeggrid"))
 
 			jg_layout.addWidget(QLabel("Raster-Schwelle:"))
 			thr = QComboBox()
@@ -519,6 +522,7 @@ def build_bilder_analyses_tab(view):
 			thr.setMaximumWidth(100)
 			setattr(view, "bild_jpeggrid_grid_threshold", thr)
 			jg_layout.addWidget(thr)
+			thr.currentIndexChanged.connect(lambda: view._on_ffprobe_analyse("jpeggrid"))
 
 			jg_layout.addWidget(QLabel("Abweichungs-Ratio:"))
 			dev = QComboBox()
@@ -534,6 +538,7 @@ def build_bilder_analyses_tab(view):
 			dev.setMaximumWidth(100)
 			setattr(view, "bild_jpeggrid_deviation_ratio", dev)
 			jg_layout.addWidget(dev)
+			dev.currentIndexChanged.connect(lambda: view._on_ffprobe_analyse("jpeggrid"))
 
 			analysis_toolbar.addWidget(jg_frame)
 

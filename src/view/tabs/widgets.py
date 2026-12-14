@@ -20,7 +20,8 @@ class AspectFitLabel(QLabel):
 
 	def setPixmap(self, pixmap):
 		self._src = QPixmap(pixmap)
-		self._fit()
+		super().setPixmap(pixmap)  # sofort anzeigen, auch wenn Label noch keine Größe hat
+		self._fit()  # und einpassen, sobald möglich
 
 	def clear(self):
 		self._src = QPixmap()

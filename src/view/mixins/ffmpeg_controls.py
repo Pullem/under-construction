@@ -285,9 +285,9 @@ class FFmpegControlsMixin:
 		analysis_label = getattr(self, "bild_analysis_preview", None)
 		if analysis_label is None:
 			return
+		analysis_label.clear()
 		diff = data.get("diff") if data else None
 		if diff is None:
-			analysis_label.clear()
 			analysis_label.setText("Keine ELA-Daten")
 			return
 		try:
@@ -304,6 +304,7 @@ class FFmpegControlsMixin:
 				QImage(rgb.tobytes(), w, h, 3 * w, QImage.Format.Format_RGB888)
 			)
 			analysis_label.setPixmap(pix)
+			analysis_label.update()
 		except Exception as e:
 			logger.warning("ela preview rendering failed: %s", e)
 			analysis_label.clear()
@@ -314,9 +315,9 @@ class FFmpegControlsMixin:
 		analysis_label = getattr(self, "bild_analysis_preview", None)
 		if analysis_label is None:
 			return
+		analysis_label.clear()
 		vis = data.get("vis") if data else None
 		if vis is None:
-			analysis_label.clear()
 			analysis_label.setText("Keine Copy-Move-Daten")
 			return
 		try:
@@ -335,6 +336,7 @@ class FFmpegControlsMixin:
 				QImage(rgb.tobytes(), w, h, 3 * w, QImage.Format.Format_RGB888)
 			)
 			analysis_label.setPixmap(pix)
+			analysis_label.update()
 		except Exception as e:
 			logger.warning("copymove preview rendering failed: %s", e)
 			analysis_label.clear()
@@ -345,10 +347,10 @@ class FFmpegControlsMixin:
 		analysis_label = getattr(self, "bild_analysis_preview", None)
 		if analysis_label is None:
 			return
+		analysis_label.clear()
 		res = data.get("res") if data else None
 		v_lim = data.get("v_lim", 1.0) if data else 1.0
 		if res is None:
-			analysis_label.clear()
 			analysis_label.setText("Keine Resampling-Daten")
 			return
 		try:
@@ -362,6 +364,7 @@ class FFmpegControlsMixin:
 				QImage(rgb.tobytes(), w, h, 3 * w, QImage.Format.Format_RGB888)
 			)
 			analysis_label.setPixmap(pix)
+			analysis_label.update()
 		except Exception as e:
 			logger.warning("resample preview rendering failed: %s", e)
 			analysis_label.clear()
@@ -373,12 +376,12 @@ class FFmpegControlsMixin:
 		analysis_label = getattr(self, "bild_analysis_preview", None)
 		if analysis_label is None:
 			return
+		analysis_label.clear()
 		block = data.get("block") if data else None
 		overlay = data.get("overlay") if data else None
 		alpha = data.get("alpha") if data else None
 		block_vmax = data.get("block_vmax", 1.0) if data else 1.0
 		if block is None or not block.size:
-			analysis_label.clear()
 			analysis_label.setText("Kein JPEG-Blockraster erkannt")
 			return
 		try:
@@ -403,6 +406,7 @@ class FFmpegControlsMixin:
 				QImage(rgb.tobytes(), w, h, 3 * w, QImage.Format.Format_RGB888)
 			)
 			analysis_label.setPixmap(pix)
+			analysis_label.update()
 		except Exception as e:
 			logger.warning("jpeggrid preview rendering failed: %s", e)
 			analysis_label.clear()
@@ -411,7 +415,20 @@ class FFmpegControlsMixin:
 	def show_analysis_result(self, prefix, mode, data):
 		# ELA-, Copy-Move-, Resampling- und JPEG-Grid-Ergebnisse werden rechts
 		# neben das Originalbild im Preview-Fenster angezeigt, nicht mehr im Ergebnis-Tab.
+		logger.debug(
+			"show_analysis_result: prefix=%s mode=%s data_keys=%s",
+			prefix, mode, list(data.keys()) if isinstance(data, dict) else type(data)
+		)
 		if prefix == "bild" and mode in ("ela", "copymove", "resample", "jpeggrid"):
+			analysis_label = getattr(self, "bild_analysis_preview", None)
+			if analysis_label is None:
+				logger.warning(
+					"show_analysis_result: bild_analysis_preview nicht vorhanden – kann %s nicht anzeigen", mode
+				)
+				return
+			analysis_label.clear()
+			analysis_label.setText("Berechne…")
+			analysis_label.update()
 			if mode == "ela":
 				self._show_ela_in_preview(data)
 			elif mode == "copymove":

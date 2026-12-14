@@ -3,6 +3,7 @@
 from PyQt6.QtWidgets import (QMainWindow, QWidget, QHBoxLayout,
 							 QStackedWidget, QTreeWidget, QTreeWidgetItem)
 from PyQt6.QtCore import pyqtSignal, Qt
+from PyQt6.QtGui import QFont, QColor
 
 from .tabs import (build_case_tab, build_import_tab, build_metadata_tab,
 	build_videos_tab, build_bilder_tab, build_settings_tab,
@@ -54,10 +55,14 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 		self.nav_tree.setHeaderHidden(True)
 		self.nav_tree.setFixedWidth(200)
 		self.nav_tree.setStyleSheet(
-			"QTreeWidget { background-color: #1a1a1a; border: none; }"
-			"QTreeWidget::item { color: #9a9a9a; padding: 8px; height: 32px; }"
-			"QTreeWidget::item:selected { color: #ffffff; background-color: #252526; }"
-			"QTreeWidget::item:hover { background-color: #242424; }"
+			"QTreeWidget { background-color: #323232; border: none; outline: none; }"
+			"QTreeWidget::item { color: #b1b1b1; padding: 8px; height: 32px; border: none; }"
+			"QTreeWidget::item:selected { color: #000000; "
+			"background-color: QLinearGradient( x1: 0, y1: 0, x2: 0, y2: 1, "
+			"stop: 0 #ffa02f, stop: 1 #d7801a ); }"
+			"QTreeWidget::item:hover:!selected { color: #000000; "
+			"background-color: QLinearGradient( x1: 0, y1: 0, x2: 0, y2: 1, "
+			"stop: 0 #ffa02f, stop: 1 #ca0619 ); }"
 			"QTreeWidget::branch { background: transparent; }"
 		)
 
@@ -79,8 +84,8 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 		# Baum-Navigation aufbauen
 		self._build_nav_tree()
 
-		# Klick im Baum wechselt Stack-Seite
-		self.nav_tree.itemClicked.connect(self._on_tree_item_clicked)
+		# Klick im Baum wechselt Stack-Seite (behandelt im Presenter via handle_nav_tab_change;
+		# die View-Verbindung ist bewusst entfernt, damit nur der Presenter navigiert).
 
 		self._refresh_timezone()
 		self._update_gpu_status()
@@ -103,7 +108,7 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 			("Hex-Viewer", 6),
 			("Auswertung", 7),
 			("Export", 8),
-			{"name": "Einstellungen", "expanded": False,
+			{"name": "Einstellungen", "expanded": True,
 			 "children": [("Einstellungen", 9), ("Metadaten-Suchwörter", 10)]},
 		]
 
@@ -116,33 +121,21 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 			elif isinstance(entry, dict):
 				cat_item = QTreeWidgetItem([entry["name"]])
 				cat_item.setData(0, Qt.ItemDataRole.UserRole, -1)
-				cat_item.setExpanded(entry.get("expanded", True))
+				# Kategorie-Ordner hervorheben: fette weiße Schrift,
+				# Kontrast-Hintergrund (#2d2d2d statt #323232) wirkt wie Rahmen.
+				cat_font = QFont("Segoe UI", 10, QFont.Weight.Bold)
+				cat_item.setFont(0, cat_font)
+				cat_item.setForeground(0, QColor("#ffffff"))
+				cat_item.setBackground(0, QColor("#2d2d2d"))
 				self.nav_tree.addTopLevelItem(cat_item)
+				cat_item.setExpanded(entry.get("expanded", True))
 				for child_name, child_idx in entry.get("children", []):
 					child = QTreeWidgetItem([child_name])
 					child.setData(0, Qt.ItemDataRole.UserRole, child_idx)
+					child.setForeground(0, QColor("#b1b1b1"))
 					cat_item.addChild(child)
 
 		# Ersten Eintrag auswählen (Fallübersicht)
 		self.nav_tree.setCurrentItem(
 			self.nav_tree.topLevelItem(0))
 		self.content_stack.setCurrentIndex(0)
-
-	def _on_tree_item_clicked(self, item, column):
-		"""Wechselt zur Stack-Seite des geklickten Tree-Items."""
-		stack_idx = item.data(0, Qt.ItemDataRole.UserRole)
-		if stack_idx is not None and stack_idx >= 0:
-			self.content_stack.setCurrentIndex(stack_idx)
-			# Merke welchen Bilder-Subtab wir haben (für active_media_prefix)
-			if stack_idx in (4, 5):
-				self._current_bilder_subtab = stack_idx - 4
-
-	def set_active_bilder_subtab(self, subtab_index):
-		"""Wird von Presenter aufgerufen, um den aktiven Bilder-Subtab zu markieren."""
-		self._current_bilder_subtab = subtab_index
-		# Baum-Selektion aktualisieren
-		bilder_item = self.nav_tree.topLevelItem(3)  # "Bilder" ist 4. Top-Level (zwischen Metadaten und Videos)
-		if bilder_item:
-			child = bilder_item.child(subtab_index)
-			if child:
-				self.nav_tree.setCurrentItem(child)
