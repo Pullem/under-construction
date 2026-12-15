@@ -232,35 +232,45 @@ class PresenterBase:
 		if rs_bs is not None:
 			idx = rs_bs.findData(settings.get("resample_block_size", 32))
 			if idx >= 0:
+				rs_bs.blockSignals(True)
 				rs_bs.setCurrentIndex(idx)
+				rs_bs.blockSignals(False)
 		
 		# Resampling Rausch-Schwelle (CV)
 		rs_cv = getattr(self.view, "bild_resample_cv_threshold", None)
 		if rs_cv is not None:
 			idx = rs_cv.findData(settings.get("resample_cv_threshold", 0.5))
 			if idx >= 0:
+				rs_cv.blockSignals(True)
 				rs_cv.setCurrentIndex(idx)
+				rs_cv.blockSignals(False)
 		
 		# JPEG Grid Region
 		jg_region = getattr(self.view, "bild_jpeggrid_region", None)
 		if jg_region is not None:
 			idx = jg_region.findData(settings.get("jpeggrid_region", 256))
 			if idx >= 0:
+				jg_region.blockSignals(True)
 				jg_region.setCurrentIndex(idx)
+				jg_region.blockSignals(False)
 		
 		# JPEG Grid Raster-Schwelle
 		jg_thr = getattr(self.view, "bild_jpeggrid_grid_threshold", None)
 		if jg_thr is not None:
 			idx = jg_thr.findData(settings.get("jpeggrid_grid_threshold", 0.045))
 			if idx >= 0:
+				jg_thr.blockSignals(True)
 				jg_thr.setCurrentIndex(idx)
+				jg_thr.blockSignals(False)
 		
 		# JPEG Grid Abweichungs-Ratio
 		jg_dev = getattr(self.view, "bild_jpeggrid_deviation_ratio", None)
 		if jg_dev is not None:
 			idx = jg_dev.findData(settings.get("jpeggrid_deviation_ratio", 0.10))
 			if idx >= 0:
+				jg_dev.blockSignals(True)
 				jg_dev.setCurrentIndex(idx)
+				jg_dev.blockSignals(False)
 
 	def _connect_analysis_settings_signals(self):
 		"""Verbindet die UI-Signale für Analyse-Einstellungen mit dem Speichern."""
