@@ -83,9 +83,12 @@ def build_case_tab(view):
 	header = view.case_list.horizontalHeader()
 	header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
 	header.setMinimumSectionSize(130)  # Tatzeit: Datum + Uhrzeit + Header-Padding (8px links/rechts)
-	header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+	header.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
+	header.resizeSection(1, 250)  # Fallname-Spalte startet breiter (250 px), ziehbar
 	header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
 	header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
+
+	view.case_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
 	view.case_list.itemDoubleClicked.connect(view._on_case_selected)
 	layout.addWidget(view.case_list, 1)
