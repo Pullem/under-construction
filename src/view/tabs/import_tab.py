@@ -1,23 +1,24 @@
 """Tab: Medien Import."""
 
-from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QLabel, QPushButton)
+from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QLabel)
+
+from .import_widget import ImportMediaWidget
 
 
 def build_import_tab(view):
-	widget = QWidget()
-	layout = QVBoxLayout(widget)
+    widget = QWidget()
+    layout = QVBoxLayout(widget)
 
-	layout.addWidget(QLabel("<b>Medien Import</b>"))
-	layout.addSpacing(10)
-	layout.addWidget(QLabel("Importieren Sie Videodateien und Fotos\nmit Lieferantenangaben in den aktuellen Fall."))
-	layout.addSpacing(10)
+    layout.addWidget(QLabel("<b>Medien Import</b>"))
+    layout.addSpacing(10)
+    layout.addWidget(QLabel("Importieren Sie Videodateien und Fotos\nmit Lieferantenangaben in den aktuellen Fall."))
+    layout.addSpacing(10)
 
-	btn_import = QPushButton("Import-Dialog öffnen")
-	btn_import.setMinimumHeight(80)
-	btn_import.clicked.connect(view.import_media_requested.emit)
-	btn_import.setObjectName("btnPrimary")
-	layout.addWidget(btn_import)
+    # Eingabe-Maske direkt im Tab eingebettet (kein schwebendes Dialogfenster mehr)
+    import_widget = ImportMediaWidget(parent=widget)
+    view.import_widget = import_widget
+    layout.addWidget(import_widget)
 
-	layout.addStretch()
+    layout.addStretch()
 
-	view.content_stack.addWidget(widget)
+    view.content_stack.addWidget(widget)

@@ -119,6 +119,11 @@ class PresenterBase:
 		if self.model.current_case_id:
 			set_log_context(case_id=self.model.current_case_id, operation="presenter_init")
 		logger.info("System ready. %d threads available.", self.threadpool.maxThreadCount())
+
+		# Modell auf das eingebettete Import-Widget verknüpfen (sofern vorhanden)
+		if hasattr(self.view, "import_widget") and self.view.import_widget.model is None:
+			self.view.import_widget.set_model(self.model)
+
 		self.refresh_ui_list()
 		self.refresh_case_list()
 
@@ -191,6 +196,8 @@ class PresenterBase:
 				self.handle_open_timeline()
 				# Lade die Analyse-Einstellungen für diesen Fall
 				self._load_case_analysis_settings(case_id)
+				# Import-Widget: Lieferantenliste für den neuen Fall aktualisieren
+				self._refresh_import_widget_suppliers()
 		
 		worker = DbWorker(self.model, _query)
 		worker.signals.result.connect(_on_result)
@@ -210,6 +217,11 @@ class PresenterBase:
 		worker.signals.result.connect(_on_result)
 		worker.signals.error.connect(lambda e: logger.error("Failed to load analysis settings: %s", e))
 		self.threadpool.start(worker)
+
+	def _refresh_import_widget_suppliers(self):
+		"""Aktualisiert die Lieferanten-Auswahlliste im Import-Widget für den aktuellen Fall."""
+		if hasattr(self.view, "import_widget") and self.view.import_widget.model:
+			self.view.import_widget._load_suppliers()
 
 	def _apply_analysis_settings_to_ui(self, settings):
 		"""Wendet die geladenen Analyse-Einstellungen auf die UI-Elemente an."""
