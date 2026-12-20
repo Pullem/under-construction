@@ -1,23 +1,16 @@
-"""Tab: Medien Import."""
+"""Tab: Medien Import.
 
-from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QLabel, QPushButton)
+Baut nur den leeren Container für die Import-Seite. Die eigentliche
+Eingabemaske (ImportMediaDialog) bettet der Presenter ein, da sie
+Zugriff auf das Model benötigt (MVP: View kennt das Model nicht).
+"""
+
+from PyQt6.QtWidgets import QWidget, QVBoxLayout
 
 
 def build_import_tab(view):
 	widget = QWidget()
 	layout = QVBoxLayout(widget)
-
-	layout.addWidget(QLabel("<b>Medien Import</b>"))
-	layout.addSpacing(10)
-	layout.addWidget(QLabel("Importieren Sie Videodateien und Fotos\nmit Lieferantenangaben in den aktuellen Fall."))
-	layout.addSpacing(10)
-
-	btn_import = QPushButton("Import-Dialog öffnen")
-	btn_import.setMinimumHeight(80)
-	btn_import.clicked.connect(view.import_media_requested.emit)
-	btn_import.setObjectName("btnPrimary")
-	layout.addWidget(btn_import)
-
-	layout.addStretch()
-
+	layout.setContentsMargins(0, 0, 0, 0)
+	view.import_page = widget
 	view.content_stack.addWidget(widget)

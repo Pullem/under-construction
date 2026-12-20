@@ -47,8 +47,9 @@ class PresenterBase:
 		self.view.file_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
 		self.view.file_list.customContextMenuRequested.connect(self.show_context_menu)
 
-		if hasattr(self.view, "import_media_requested"):
-			self.view.import_media_requested.connect(self.open_import_dialog)
+		# Import: Eingabemaske wird als Seite direkt im Content-Stack eingebettet
+		# (kein separater Dialog und kein 'Import-Dialog öffnen'-Button mehr).
+		self.build_import_page()
 
 		if hasattr(self.view, "case_selected"):
 			self.view.case_selected.connect(self.handle_case_selected)
@@ -157,6 +158,10 @@ class PresenterBase:
 		# Bilder/Analysen-Tab (Index 4): Analyse-Einstellungen laden und anwenden
 		if index == 4 and self.model.current_case_id:
 			self._load_case_analysis_settings(self.model.current_case_id)
+
+		# Import-Tab (Index 1): Lieferantenliste der eingebetteten Maske aktualisieren
+		if index == 1:
+			self.refresh_import_page()
 
 	def track_tab_change(self, index):
 		name = self.view.get_active_tab_name()

@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PyQt6.QtWidgets import (
-	QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QTextEdit,
+	QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QTextEdit,
 	QPushButton, QListWidget, QFileDialog, QMessageBox, QProgressBar,
 	QRadioButton
 )
@@ -238,13 +238,16 @@ class ImportWorker(QRunnable):
 
 
 # ---------------------------------------------------------
-# IMPORT-DIALOG
+# IMPORT-MASKE (als Seite im Content-Stack eingebettet)
 # ---------------------------------------------------------
-class ImportMediaDialog(QDialog):
+class ImportMediaDialog(QWidget):
+	# Wird nach einem abgeschlossenen Import emittiert (früher: QDialog accept()).
+	import_completed = pyqtSignal()
+
 	def __init__(self, model, parent=None):
 		super().__init__(parent)
 		self.setWindowTitle("Import Media")
-		self.setMinimumSize(800, 500)
+		self.setMinimumSize(640, 480)
 		self.model = model
 		self.threadpool = QThreadPool()
 		self.files = []
@@ -341,7 +344,8 @@ class ImportMediaDialog(QDialog):
 		btn_start.clicked.connect(self.start_import)
 
 		btn_cancel = QPushButton("Abbrechen")
-		btn_cancel.clicked.connect(self.reject)
+		btn_cancel.setToolTip("Ausgewählte Dateien verwerfen und Eingabe zurücksetzen")
+		btn_cancel.clicked.connect(self._reset_form)
 
 		btn_layout.addWidget(btn_add)
 		btn_layout.addWidget(btn_start)
@@ -379,11 +383,29 @@ class ImportMediaDialog(QDialog):
 		now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 		self.input_date.setText(now_str)
 
+	def _reset_form(self):
+		"""Verwirft die ausgewählten Dateien und setzt den Fortschritt zurück.
+
+		Eingebettete Maske statt modal-em Dialog: 'Abbrechen' schließt nichts,
+		sondern bereitet das Formular für die nächste Nutzung vor.
+		Lieferanten- und Lieferangaben bleiben erhalten.
+		"""
+		self.files = []
+		self.list_widget.clear()
+		self.progress.setValue(0)
+
 
 	def _load_suppliers(self):
 		case_id = getattr(self.model, "current_case_id", None)
 		show_all = self.rb_all_suppliers_yes.isChecked()
-		names = self.model.get_supplier_names(case_id=None if show_all else case_id)
+		if show_all:
+			names = self.model.get_supplier_names(None)
+		elif case_id:
+			names = self.model.get_supplier_names(case_id)
+		else:
+			# Kein Fall aktiv und 'Nein' gewählt – es gibt keine
+			# fallbezogenen Lieferanten anzuzeigen.
+			names = []
 
 		self.input_supplier.clear()
 		for name in names:
@@ -400,6 +422,11 @@ class ImportMediaDialog(QDialog):
 			# damit der Platzhalter "Lieferant" sichtbar wird.
 			self.input_supplier.setCurrentIndex(-1)
 			self.input_supplier.lineEdit().clear()
+
+	def reload_suppliers(self):
+		"""Lädt die Lieferantenliste neu (Aufruf durch den Presenter,
+		z. B. beim Öffnen des Import-Tabs oder nach einem Fallwechsel)."""
+		self._load_suppliers()
 
 
 	def _supplier_selected(self, value):
@@ -441,6 +468,15 @@ class ImportMediaDialog(QDialog):
 
 
 	def start_import(self):
+		if not getattr(self.model, "current_case_id", None) or not getattr(self.model, "current_case", None):
+			QMessageBox.warning(
+				self,
+				"Kein Fall aktiv",
+				"Bitte wählen Sie zuerst einen Fall aus (Fallübersicht),\n"
+				"bevor Medien importiert werden."
+			)
+			return
+
 		if not self.files:
 			QMessageBox.warning(self, "Keine Dateien", "Bitte mindestens eine Datei hinzufügen.")
 			return
@@ -495,5 +531,10 @@ class ImportMediaDialog(QDialog):
 
 	def _on_finished(self):
 		QMessageBox.information(self, "Import fertig", "Alle Dateien wurden importiert.")
+		# Formular für den nächsten Import zurücksetzen
+		# (früher schloss sich der modale Dialog automatisch).
+		self.files = []
+		self.list_widget.clear()
+		self.progress.setValue(0)
 		self.setEnabled(True)
-		self.accept()
+		self.import_completed.emit()
