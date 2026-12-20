@@ -6,7 +6,8 @@ from pathlib import Path
 
 from PyQt6.QtWidgets import (
 	QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QTextEdit,
-	QPushButton, QListWidget, QFileDialog, QMessageBox, QProgressBar
+	QPushButton, QListWidget, QFileDialog, QMessageBox, QProgressBar,
+	QRadioButton
 )
 from PyQt6.QtCore import Qt, QThreadPool, QRunnable, pyqtSignal, QObject
 from PyQt6.QtGui import QDragEnterEvent, QDropEvent
@@ -267,13 +268,18 @@ class ImportMediaDialog(QDialog):
 		# damit er auch angezeigt wird, wenn kein Eintrag gewählt ist.
 		self.input_supplier.lineEdit().setPlaceholderText("Lieferant")
 
-		self.btn_all_suppliers = QPushButton("Lieferanten aus allen Fällen")
-		self.btn_all_suppliers.setCheckable(True)
-		self.btn_all_suppliers.setToolTip(
-			"Aktiviert: Lieferanten aus allen Fällen anzeigen.\n"
-			"Deaktiviert: Nur Lieferanten des aktuellen Falls anzeigen."
+		self.lbl_all_suppliers = QLabel("Lieferanten aus allen Fällen:")
+		self.lbl_all_suppliers.setToolTip(
+			"Ja: Lieferanten aus allen Fällen anzeigen.\n"
+			"Nein: Nur Lieferanten des aktuellen Falls anzeigen."
 		)
-		self.btn_all_suppliers.toggled.connect(self._load_suppliers)
+
+		self.rb_all_suppliers_yes = QRadioButton("Ja")
+		self.rb_all_suppliers_no = QRadioButton("Nein")
+		# Standard: Nein – nur Lieferanten des aktuellen Falls anzeigen.
+		self.rb_all_suppliers_no.setChecked(True)
+
+		self.rb_all_suppliers_yes.toggled.connect(self._load_suppliers)
 
 		self._load_suppliers()
 
@@ -288,7 +294,9 @@ class ImportMediaDialog(QDialog):
 		self.input_role.setPlaceholderText("Rolle (Zeuge, Polizei, Firma...)")
 
 		supplier_layout.addWidget(self.input_supplier)
-		supplier_layout.addWidget(self.btn_all_suppliers)
+		supplier_layout.addWidget(self.lbl_all_suppliers)
+		supplier_layout.addWidget(self.rb_all_suppliers_yes)
+		supplier_layout.addWidget(self.rb_all_suppliers_no)
 		layout.addLayout(supplier_layout)
 
 		# Kontakt und Rolle in einer eigenen Zeile zwischen Lieferant und Tatzeit
@@ -374,18 +382,21 @@ class ImportMediaDialog(QDialog):
 
 	def _load_suppliers(self):
 		case_id = getattr(self.model, "current_case_id", None)
-		show_all = self.btn_all_suppliers.isChecked()
+		show_all = self.rb_all_suppliers_yes.isChecked()
 		names = self.model.get_supplier_names(case_id=None if show_all else case_id)
 
-		current_text = self.input_supplier.currentText()
 		self.input_supplier.clear()
 		for name in names:
 			self.input_supplier.addItem(name)
-		idx = self.input_supplier.findText(current_text)
+		idx = self.input_supplier.findText(self.input_supplier.currentText())
 		if idx >= 0:
 			self.input_supplier.setCurrentIndex(idx)
+		elif self.input_supplier.count() > 0:
+			# Kein vorheriger Treffer gefunden – ersten Eintrag wählen,
+			# damit der Lieferant direkt sichtbar ist (statt Platzhalter).
+			self.input_supplier.setCurrentIndex(0)
 		else:
-			# Kein passender Eintrag in der neuen Liste – Feld leeren,
+			# Keine Lieferanten in der Liste – Feld leeren,
 			# damit der Platzhalter "Lieferant" sichtbar wird.
 			self.input_supplier.setCurrentIndex(-1)
 			self.input_supplier.lineEdit().clear()
