@@ -6,11 +6,10 @@ from pathlib import Path
 
 from PyQt6.QtWidgets import (
 	QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QTextEdit,
-	QPushButton, QListWidget, QFileDialog, QMessageBox, QProgressBar,
-	QRadioButton
+	QPushButton, QListWidget, QFileDialog, QMessageBox, QProgressBar
 )
 from PyQt6.QtCore import Qt, QThreadPool, QRunnable, pyqtSignal, QObject
-from PyQt6.QtGui import QDragEnterEvent, QDropEvent
+from PyQt6.QtGui import QDragEnterEvent, QDropEvent, QPainter, QColor, QPixmap, QIcon
 
 from PyQt6.QtWidgets import QComboBox
 
@@ -23,6 +22,30 @@ from src.model.media import DuplicateMediaError
 
 
 logger = logging.getLogger(__name__)
+
+
+# Status-Farben für Umschalt-Indikatoren (Dunkel-Design,
+# Orange entspricht der Navigation: #ffa02f)
+COLOR_DOT_ACTIVE = "#ffa02f"
+COLOR_DOT_INACTIVE = "#7a7a7a"
+
+
+def _make_status_dot_icon(color, diameter=12):
+	"""Erzeugt ein rundes Punkt-Icon (QIcon) für Umschalt-Buttons.
+
+	Der Punkt zeigt den Zustand an: orange = aktiv, grau = nicht aktiv.
+	"""
+	pix = QPixmap(diameter, diameter)
+	pix.fill(Qt.GlobalColor.transparent)
+	painter = QPainter(pix)
+	try:
+		painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+		painter.setPen(Qt.PenStyle.NoPen)
+		painter.setBrush(QColor(color))
+		painter.drawEllipse(0, 0, diameter, diameter)
+	finally:
+		painter.end()
+	return QIcon(pix)
 
 
 # ---------------------------------------------------------
@@ -247,7 +270,9 @@ class ImportMediaDialog(QWidget):
 	def __init__(self, model, parent=None):
 		super().__init__(parent)
 		self.setWindowTitle("Import Media")
-		self.setMinimumSize(640, 480)
+		# self.setMinimumSize(640, 480)
+		# self.setFixedSize(800, 600)  # Feste Größe für die Import-Maske)
+		self.setFixedSize(800, 600)  # Feste Größe für die Import-Maske, jetzt etwas kompakter
 		self.model = model
 		self.threadpool = QThreadPool()
 		self.files = []
@@ -260,6 +285,8 @@ class ImportMediaDialog(QWidget):
 
 	def setup_ui(self):
 		layout = QVBoxLayout()
+		layout.setContentsMargins(0, 0, 0, 0)
+		layout.setSpacing(0)
 
 		supplier_layout = QHBoxLayout()
 
@@ -271,18 +298,15 @@ class ImportMediaDialog(QWidget):
 		# damit er auch angezeigt wird, wenn kein Eintrag gewählt ist.
 		self.input_supplier.lineEdit().setPlaceholderText("Lieferant")
 
-		self.lbl_all_suppliers = QLabel("Lieferanten aus allen Fällen:")
-		self.lbl_all_suppliers.setToolTip(
-			"Ja: Lieferanten aus allen Fällen anzeigen.\n"
-			"Nein: Nur Lieferanten des aktuellen Falls anzeigen."
+		self.btn_all_suppliers = QPushButton("Lieferanten aus allen Fällen")
+		self.btn_all_suppliers.setCheckable(True)
+		# Standard: nicht aktiv – nur Lieferanten des aktuellen Falls anzeigen.
+		self.btn_all_suppliers.setIcon(_make_status_dot_icon(COLOR_DOT_INACTIVE))
+		self.btn_all_suppliers.setToolTip(
+			"Aktiv (orangener Punkt): Lieferanten aus allen Fällen anzeigen.\n"
+			"Nicht aktiv: Nur Lieferanten des aktuellen Falls anzeigen."
 		)
-
-		self.rb_all_suppliers_yes = QRadioButton("Ja")
-		self.rb_all_suppliers_no = QRadioButton("Nein")
-		# Standard: Nein – nur Lieferanten des aktuellen Falls anzeigen.
-		self.rb_all_suppliers_no.setChecked(True)
-
-		self.rb_all_suppliers_yes.toggled.connect(self._load_suppliers)
+		self.btn_all_suppliers.toggled.connect(self._on_all_suppliers_toggled)
 
 		self._load_suppliers()
 
@@ -297,9 +321,7 @@ class ImportMediaDialog(QWidget):
 		self.input_role.setPlaceholderText("Rolle (Zeuge, Polizei, Firma...)")
 
 		supplier_layout.addWidget(self.input_supplier)
-		supplier_layout.addWidget(self.lbl_all_suppliers)
-		supplier_layout.addWidget(self.rb_all_suppliers_yes)
-		supplier_layout.addWidget(self.rb_all_suppliers_no)
+		supplier_layout.addWidget(self.btn_all_suppliers)
 		layout.addLayout(supplier_layout)
 
 		# Kontakt und Rolle in einer eigenen Zeile zwischen Lieferant und Tatzeit
@@ -312,17 +334,27 @@ class ImportMediaDialog(QWidget):
 
 		self.input_date = QLineEdit()
 		self.input_date.setPlaceholderText("Lieferdatum (YYYY-MM-DD HH:MM)")
+		# Breite: nötig für "YYYY-MM-DD HH:MM" plus kleiner Reserve
+		fm = self.input_date.fontMetrics()
+		self.input_date.setFixedWidth(fm.horizontalAdvance("YYYY-MM-DD HH:MM") + 5)
+		# self.input_date.setMinimumWidth(25)
 
 		self.btn_set_now = QPushButton("Jetzt")
 		self.btn_set_now.setToolTip("Aktuelles Datum und Uhrzeit eintragen")
 		self.btn_set_now.clicked.connect(self._set_now)
+		self.btn_set_now.setFixedWidth(64)
 
 		self.input_desc = QLineEdit()
 		self.input_desc.setPlaceholderText("Beschreibung der Lieferung")
+		# Statt fester Breite: minimale Breite von 50 Pixel,
+		# damit der Layout-Stretch den Rest füllen kann.
+		self.input_desc.setMinimumWidth(50)
 
-		meta_layout.addWidget(self.input_date)
-		meta_layout.addWidget(self.btn_set_now)
-		meta_layout.addWidget(self.input_desc)
+
+		meta_layout.addWidget(self.input_date, 0)
+		meta_layout.addSpacing(5)
+		meta_layout.addWidget(self.btn_set_now, 0)
+		meta_layout.addWidget(self.input_desc, 1)
 
 		layout.addLayout(meta_layout)
 
@@ -395,9 +427,16 @@ class ImportMediaDialog(QWidget):
 		self.progress.setValue(0)
 
 
+	def _on_all_suppliers_toggled(self, checked):
+		"""Punkt-Indikator umschalten (orange = aktiv) und Lieferantenliste neu laden."""
+		self.btn_all_suppliers.setIcon(
+			_make_status_dot_icon(COLOR_DOT_ACTIVE if checked else COLOR_DOT_INACTIVE)
+		)
+		self._load_suppliers()
+
 	def _load_suppliers(self):
 		case_id = getattr(self.model, "current_case_id", None)
-		show_all = self.rb_all_suppliers_yes.isChecked()
+		show_all = self.btn_all_suppliers.isChecked()
 		if show_all:
 			names = self.model.get_supplier_names(None)
 		elif case_id:

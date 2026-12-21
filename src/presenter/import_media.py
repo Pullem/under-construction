@@ -1,5 +1,7 @@
 import logging
 
+from PyQt6.QtCore import Qt
+
 from ..import_dialog import ImportMediaDialog
 
 
@@ -22,7 +24,12 @@ class ImportMediaMixin:
 
 		self.import_widget = ImportMediaDialog(self.model, parent=page)
 		self.import_widget.import_completed.connect(self._on_import_completed)
-		page.layout().addWidget(self.import_widget)
+		# Maske oben links verankern: die feste Größe (800x600) würde sonst
+		# vom Box-Layout im verfügbaren Platz zentriert werden.
+		page.layout().addWidget(
+			self.import_widget, 0,
+			Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop
+		)
 
 	def refresh_import_page(self):
 		"""Aktualisiert die Lieferantenliste der eingebetteten Maske.

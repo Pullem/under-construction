@@ -151,28 +151,12 @@ class DarkStyleMixin:
 				selection-color: #000000;
 				outline: 0;
 			}
-			QComboBox:hover, QPushButton:hover {
-				border: 2px solid QLinearGradient( x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #ffa02f, stop: 1 #d7801a );
-			}
 			QComboBox:on {
 				padding-top: 3px;
 				padding-left: 4px;
 				background-color: QLinearGradient( x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #2d2d2d, stop: 0.1 #2b2b2b, stop: 0.5 #292929, stop: 0.9 #282828, stop: 1 #252525);
 				selection-background-color: #ffaa00;
 			}
-			QComboBox::drop-down {
-				 subcontrol-origin: padding;
-				 subcontrol-position: top right;
-				 width: 15px;
-				 border-left-width: 0px;
-				 border-left-color: darkgray;
-				 border-left-style: solid;
-				 border-top-right-radius: 3px;
-				 border-bottom-right-radius: 3px;
-			 }
-			QComboBox::down-arrow {
-				 image: url(:/down_arrow.png);
-			 }
 
 			/* ===== Datum / Uhrzeit / Spinner ===== */
 			QDateTimeEdit { padding: 5px 26px 5px 8px; }
@@ -245,7 +229,9 @@ class DarkStyleMixin:
 				border-radius: 6px;
 				background-color: #323232;
 			}
-			QCheckBox::indicator:hover { border: 1px solid #ffaa00; }
+			/* Hover-Regel für Checkbox/Radiobutton steht bewusst NACH den
+			   :checked-Regeln, damit der orange Rahmen auch beim Überfahren
+			   eines aktivierten Indikators sichtbar bleibt. */
 			QCheckBox::indicator:checked {
 				background-color: qradialgradient(
 					cx: 0.5, cy: 0.5,
@@ -279,7 +265,6 @@ class DarkStyleMixin:
 			QRadioButton::indicator:hover, QCheckBox::indicator:hover {
 				border: 1px solid #ffaa00;
 			}
-			QRadioButton::indicator { border-radius: 6px; }
 
 			/* ===== Listen ===== */
 			QListWidget {
@@ -447,7 +432,6 @@ class DarkStyleMixin:
 				border: 1px solid #ffaa00;
 			}
 			QMenuBar::item:pressed {
-				background: #444;
 				border: 1px solid #000;
 				background-color: QLinearGradient(
 					x1:0, y1:0,
@@ -521,17 +505,11 @@ class DarkStyleMixin:
 				spacing: 3px;
 			}
 			QMainWindow::separator:hover {
-				background-color: QLinearGradient(x1:0, y1:0, x2:0, y2:1, stop:0 #d7801a, stop:0.5 #b56c17 stop:1 #ffa02f);
+				background-color: QLinearGradient(x1:0, y1:0, x2:0, y2:1, stop:0 #d7801a, stop:0.5 #b56c17, stop:1 #ffa02f);
 				color: white;
 				padding-left: 4px;
 				border: 1px solid #6c6c6c;
 				spacing: 3px;
-			}
-
-			/* ===== Toolbar ===== */
-			QToolBar::handle {
-				spacing: 3px;
-				background: url(:/images/handle.png);
 			}
 		""" % {"assets": assets}
 		self.setStyleSheet(style)
