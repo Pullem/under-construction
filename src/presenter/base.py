@@ -159,9 +159,11 @@ class PresenterBase:
 		if index == 4 and self.model.current_case_id:
 			self._load_case_analysis_settings(self.model.current_case_id)
 
-		# Import-Tab (Index 1): Lieferantenliste der eingebetteten Maske aktualisieren
+		# Import-Tab (Index 1): Lieferantenliste der eingebetteten Maske und
+		# Tabelle der importierten Mediendateien aktualisieren
 		if index == 1:
 			self.refresh_import_page()
+			self.refresh_import_table()
 
 	def track_tab_change(self, index):
 		name = self.view.get_active_tab_name()

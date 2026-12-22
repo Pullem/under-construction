@@ -96,7 +96,11 @@ def build_metadata_tab(view):
 	)
 
 	view.tabs = QTabWidget()
-	view.tabs.setDocumentMode(True)
+	# objectName muss VOR apply_dark_style() gesetzt sein, damit die
+	# Selektoren "QTabWidget#metadataTabs ..." aus dark_style.py greifen.
+	# Kein setDocumentMode: Document Mode unterdrückt die Rahmen-Zeichnung
+	# des Stylesheets (aktiver Tab wäre nicht erkennbar).
+	view.tabs.setObjectName("metadataTabs")
 
 	right.addWidget(view.thumb_label, alignment=Qt.AlignmentFlag.AlignCenter)
 

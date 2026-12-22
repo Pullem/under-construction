@@ -129,3 +129,46 @@ class ChainOfCustodyMixin:
 			return [r["name"] for r in rows]
 		finally:
 			conn.close()
+
+	def get_imported_media(self, case_id):
+		"""Im Fall importierte Mediendateien mit Lieferantenangaben.
+
+		Liefert je Datei (Dictionary):
+			import_date – Import-Zeitpunkt (media_files.created_at)
+			file_name   – Dateiname
+			supplier    – Lieferantenname
+			contact     – Kontakt des Lieferanten
+			description – Beschreibung der Lieferung
+			role        – Rolle des Lieferanten
+
+		Nur Dateien mit Lieferungsverknüpfung (media_deliveries), also
+		Dokumente, die über den Import-Dialog aufgenommen wurden.
+		Neueste Importe zuerst.
+		"""
+		conn = self.get_connection()
+		if not conn:
+			return []
+
+		try:
+			cur = conn.cursor(dictionary=True)
+			cur.execute(
+				"""
+				SELECT
+					mf.created_at AS import_date,
+					mf.file_name AS file_name,
+					s.name AS supplier,
+					s.contact AS contact,
+					d.description AS description,
+					s.role AS role
+				FROM media_files mf
+				JOIN media_deliveries md ON md.media_id = mf.id
+				JOIN deliveries d ON d.id = md.delivery_id
+				JOIN suppliers s ON s.id = d.supplier_id
+				WHERE mf.case_id = ?
+				ORDER BY mf.created_at DESC, mf.id DESC
+				""",
+				(case_id,)
+			)
+			return cur.fetchall()
+		finally:
+			conn.close()

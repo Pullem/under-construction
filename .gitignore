@@ -30,6 +30,10 @@ venv/
 ffmpeg.exe
 text.txt
 
+MediaInfo.exe
+exiftool.exe
+
+
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 

@@ -74,6 +74,17 @@ Die GUI muss während einer Analyse responsiv bleiben.
 
 ---
 
+## 3.1 UI-Styling: Dark-Orange Stylesheet
+
+Grafische UI-Elemente (Schaltflächen, Registerkarten, Eingabefelder, Labels, Rahmen usw.) sollen über das zentrale Dark-Orange Stylesheet in `src/view/mixins/dark_style.py` (`DarkStyleMixin`) konfiguriert werden.
+
+* Keine lokalen `setStyleSheet()`-Aufrufe oder Inline-Styles in einzelnen View-Dateien.
+* Falls ein neues UI-Element oder eine neue Zustandsfarbe benötigt wird: Das Stylesheet in `dark_style.py` erweitern, nicht lokal stylen.
+* Einheitliches Erscheinungsbild über alle Ansichten hinweg sicherstellen (Farben, Rahmen, Hover-, Selected- und Disabled-Zustände).
+* Bei Änderungen am Stylesheet alle betroffenen Ansichten auf visuelle Regressionen prüfen.
+
+---
+
 ## 4. Analyzer
 
 Analyzer sollen möglichst unabhängig voneinander implementiert werden.

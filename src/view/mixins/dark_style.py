@@ -52,6 +52,33 @@ class DarkStyleMixin:
 			}
 			QTabBar::tab:disabled { color: #666666; }
 
+			/* ===== Metadaten-Registerkarten (kategorisiert: General, Video, Audio, EXIF Deep Dive, Other) ===== */
+			QTabWidget#metadataTabs::pane { border: 1px solid #3c3c3c; top: 0px; background-color: #323232; }
+			QTabWidget#metadataTabs QTabBar::tab {
+				background-color: #2a2a2a;
+				color: #bbbbbb;
+				padding: 6px 12px;
+				border: 1px solid #3c3c3c;
+				border-bottom: none;
+				border-top-left-radius: 4px;
+				border-top-right-radius: 4px;
+				margin-right: 2px;
+			}
+			QTabWidget#metadataTabs QTabBar::tab:selected {
+				background-color: #ffa02f;
+				color: #000000;
+				font-weight: bold;
+				border: 2px solid #ffa02f;
+				border-bottom: 2px solid #ffa02f;
+				margin-right: 2px;
+				margin-bottom: 0px;
+			}
+			QTabWidget#metadataTabs QTabBar::tab:hover:!selected {
+				background-color: #2f2f2f;
+				color: #ffffff;
+				border: 1px solid #ffa02f;
+			}
+
 			/* ===== Schaltflächen ===== */
 			QPushButton {
 				color: #b1b1b1;
