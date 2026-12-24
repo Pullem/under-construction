@@ -3,7 +3,7 @@
 from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
 							 QPushButton, QGridLayout, QComboBox, QTimeEdit,
 							 QLineEdit, QPlainTextEdit, QSplitter, QTabWidget,
-							 QProgressBar, QSizePolicy, QGroupBox)
+							 QProgressBar, QSizePolicy, QGroupBox, QCheckBox)
 from PyQt6.QtCore import Qt, QTime
 
 from .widgets import AnalysisTabWidget, AspectFitLabel
@@ -195,6 +195,16 @@ def build_media_tab(view, name, prefix, is_video):
 			ela_quality.setMaximumWidth(80)
 			setattr(view, f"{prefix}_ela_quality", ela_quality)
 			analysis_toolbar.addWidget(ela_quality)
+
+			# Mehrfach-Durchlauf mit verschiedenen Qualitäten für konsistentere Indikatoren
+			ela_multi = QCheckBox("Mehrfach-Qualität (75/85/95)")
+			ela_multi.setToolTip(
+				"Führt die ELA-Analyse mit mehreren Qualitäten durch und bildet das "
+				"Pixel-weise Maximum. Nur konsistent auffällige Pixel werden als Indikator gewertet."
+			)
+			ela_multi.setMaximumWidth(200)
+			setattr(view, f"{prefix}_ela_multi_quality", ela_multi)
+			analysis_toolbar.addWidget(ela_multi)
 
 	if not is_video:
 		analysis_toolbar.addStretch()
@@ -409,6 +419,15 @@ def build_bilder_analyses_tab(view):
 			ela_quality.setMaximumWidth(80)
 			setattr(view, "bild_ela_quality", ela_quality)
 			ela_layout.addWidget(ela_quality)
+
+			ela_multi = QCheckBox("Mehrfach-Qualität (75/85/95)")
+			ela_multi.setToolTip(
+				"Führt die ELA-Analyse mit mehreren Qualitäten durch und bildet das "
+				"Pixel-weise Maximum. Nur konsistent auffällige Pixel werden als Indikator gewertet."
+			)
+			ela_multi.setMaximumWidth(200)
+			setattr(view, "bild_ela_multi_quality", ela_multi)
+			ela_layout.addWidget(ela_multi)
 
 			analysis_toolbar.addWidget(ela_frame)
 

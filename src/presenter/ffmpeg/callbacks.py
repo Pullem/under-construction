@@ -40,7 +40,13 @@ class CallbacksMixin:
 				quality = quality.currentData()
 			else:
 				quality = 95
-			worker = ElaWorker(filepath, str(exports_dir), quality=quality)
+			multi_quality_cb = getattr(self.view, f"{prefix}_ela_multi_quality", None)
+			multi_quality = multi_quality_cb.isChecked() if multi_quality_cb is not None else False
+			worker = ElaWorker(
+				filepath, str(exports_dir),
+				quality=quality,
+				multi_quality=multi_quality,
+			)
 			worker.signals.result.connect(self._on_ela_result)
 			worker.signals.error.connect(self._on_ela_error)
 			self.threadpool.start(worker)
