@@ -27,12 +27,6 @@ venv/
 .venv/
 
 
-ffmpeg.exe
-text.txt
-
-MediaInfo.exe
-exiftool.exe
-
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
@@ -385,10 +379,5 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-/watch
-/ffprobe.exe
-/MediaInfo.exe
-/exiftool.exe
-/789.mp4
-/23-45_5min.mp4
-/FFmpeg‑NVIDIA‑Diagnose.py
+
+

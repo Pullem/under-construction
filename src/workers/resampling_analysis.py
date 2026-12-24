@@ -5,7 +5,7 @@ import numpy as np
 from PyQt6.QtCore import QRunnable, pyqtSignal, QObject
 
 from src.utils.errors import AppError, ErrorCode, analysis_error
-from src.utils.gpu_config import get_gpu_config, check_cuda_available
+from src.utils.gpu_config import get_active_gpu_config
 
 
 logger = logging.getLogger(__name__)
@@ -31,61 +31,58 @@ class ResamplingWorker(QRunnable):
 		self.signals = ResamplingWorkerSignals()
 		self.block_size = int(block_size) if block_size is not None else self.DEFAULT_BLOCK_SIZE
 		self.cv_threshold = float(cv_threshold) if cv_threshold is not None else self.DEFAULT_CV_THRESHOLD
-		self._gpu_config = None
-		self._cuda_available = None  # None = not checked yet
 		self._device = None
-		self._init_gpu()
 
-	def _init_gpu(self):
-		"""Load GPU config only. CUDA check is deferred to first use."""
-		try:
-			self._gpu_config = get_gpu_config()
-		except Exception:
-			self._gpu_config = None
+	def _gpu_device(self):
+		"""Lazy Torch-GPU-Device, wenn GPU aktiv; None => CPU-Fallback.
 
-	def _ensure_cuda_checked(self) -> bool:
-		"""Lazy CUDA check: runs on first access, caches result."""
-		if self._cuda_available is None:
-			self._cuda_available, _ = check_cuda_available(timeout=8.0)
-			if self._cuda_available and self._gpu_config and self._gpu_config.enabled:
+		Der kombinierte GPU-Check läuft zentral über get_active_gpu_config()
+		(gecacht), das Device wird hier nur einmal pro Instanz abgelegt.
+		"""
+		if self._device is None:
+			config = get_active_gpu_config()
+			if config is not None:
 				import torch
-				self._device = torch.device(f'cuda:{self._gpu_config.device_index}')
-		return self._cuda_available
+				self._device = torch.device(f'cuda:{config.device_index}')
+		return self._device
 
 	def _gpu_fft2_chunked(self, arr: np.ndarray) -> np.ndarray:
 		"""Compute 2D FFT using PyTorch on GPU with chunking for VRAM management."""
-		if not self._ensure_cuda_checked() or self._device is None:
+		config = get_active_gpu_config()
+		device = self._gpu_device()
+		if config is None or device is None:
 			return np.fft.fft2(arr)
-		
+
 		import torch
 		h, w = arr.shape
 		# Estimate tile height to stay within chunk_size_mb (complex128 = 16 bytes per element)
 		bytes_per_elem = 16
-		max_elements = (self._gpu_config.chunk_size_mb * 1024 * 1024) // bytes_per_elem
+		max_elements = (config.chunk_size_mb * 1024 * 1024) // bytes_per_elem
 		tile_h = max(1, min(h, max_elements // w))
-		
+
 		if tile_h >= h:
 			# Small enough for single GPU call
-			tensor = torch.from_numpy(arr).to(self._device)
+			tensor = torch.from_numpy(arr).to(device)
 			fft_result = torch.fft.fft2(tensor)
 			return fft_result.cpu().numpy()
-		
+
 		# Process in horizontal strips
 		result = np.empty((h, w), dtype=np.complex128)
 		for y0 in range(0, h, tile_h):
 			y1 = min(y0 + tile_h, h)
-			tile = torch.from_numpy(arr[y0:y1]).to(self._device)
+			tile = torch.from_numpy(arr[y0:y1]).to(device)
 			fft_tile = torch.fft.fft2(tile)
 			result[y0:y1] = fft_tile.cpu().numpy()
 		return result
 
 	def _gpu_rfft_chunked(self, profile: np.ndarray) -> np.ndarray:
 		"""Compute 1D RFFT using PyTorch on GPU."""
-		if not self._ensure_cuda_checked() or self._device is None:
+		device = self._gpu_device()
+		if device is None:
 			return np.fft.rfft(profile)
-		
+
 		import torch
-		tensor = torch.from_numpy(profile).to(self._device)
+		tensor = torch.from_numpy(profile).to(device)
 		rfft_result = torch.fft.rfft(tensor)
 		return rfft_result.cpu().numpy()
 

@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 
 from .base import BASE_DIR
-from ..utils.gpu_config import get_gpu_config, check_cuda_available
+from ..utils.gpu_config import get_active_gpu_config
 
 # OpenCV stumm schalten (keine "Failed to initialize" Ausgaben)
 os.environ["OPENCV_LOG_LEVEL"] = "FATAL"
@@ -29,30 +29,15 @@ class DuplicateMediaError(Exception):
 class MediaMixin:
 	def __init__(self, **kwargs):
 		super().__init__(**kwargs)
-		self._gpu_config = None
-		self._cuda_available = None  # None = not checked yet, True/False = checked
-		self._init_gpu()
-
-	def _init_gpu(self):
-		"""Load GPU config only. CUDA check is deferred to first use."""
-		try:
-			self._gpu_config = get_gpu_config()
-		except Exception:
-			self._gpu_config = None
-
-	def _ensure_cuda_checked(self) -> bool:
-		"""Lazy CUDA check: runs on first access, caches result."""
-		if self._cuda_available is None:
-			self._cuda_available, _ = check_cuda_available(timeout=8.0)
-		return self._cuda_available
 
 	def _get_hwaccel_args(self, for_decode: bool = True) -> list[str]:
-		if not self._ensure_cuda_checked() or not self._gpu_config or not self._gpu_config.enabled:
+		"""HWAccel-Argumente für FFmpeg, wenn GPU aktiv (Config + CUDA, zentral gecacht)."""
+		config = get_active_gpu_config()
+		if config is None or not for_decode:
 			return []
-		if for_decode:
-			hwaccel = self._gpu_config.decode_hwaccel
-			if hwaccel in ("nvdec", "cuda"):
-				return ["-hwaccel", hwaccel, "-hwaccel_device", str(self._gpu_config.device_index)]
+		if config.decode_hwaccel in ("nvdec", "cuda"):
+			return ["-hwaccel", config.decode_hwaccel,
+					"-hwaccel_device", str(config.device_index)]
 		return []
 
 
@@ -77,7 +62,8 @@ class MediaMixin:
 			try:
 				hwaccel_args = self._get_hwaccel_args(for_decode=True)
 				scale_filter = []
-				if self._ensure_cuda_checked() and self._gpu_config and self._gpu_config.thumbnail_hwaccel:
+				config = get_active_gpu_config()
+				if config is not None and config.thumbnail_hwaccel:
 					scale_filter = ["-vf", "scale_cuda=120:-2"]
 				subprocess.run(
 					[ffmpeg] + hwaccel_args + ["-ss", "0", "-i", str(filepath),
@@ -194,8 +180,8 @@ class MediaMixin:
 		time_points = [i * interval_sec for i in range(num_thumbs)]
 
 		hwaccel_args = self._get_hwaccel_args(for_decode=True)
-		use_cuda_scale = (self._ensure_cuda_checked() and self._gpu_config 
-						  and self._gpu_config.thumbnail_hwaccel)
+		config = get_active_gpu_config()
+		use_cuda_scale = config is not None and config.thumbnail_hwaccel
 
 		for t in time_points:
 			thumb_name = f"{f_hash}_t{int(t)}.jpg"

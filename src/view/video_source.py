@@ -4,10 +4,12 @@ from collections import OrderedDict
 from PyQt6.QtGui import QImage, QPixmap
 
 try:
-	from src.utils.gpu_config import get_gpu_config, check_cuda_available
+	from src.utils.gpu_config import get_active_gpu_config
 	_GPU_CONFIG_AVAILABLE = True
 except ImportError:
 	_GPU_CONFIG_AVAILABLE = False
+
+logger = logging.getLogger(__name__)
 
 
 class VideoSource:
@@ -28,21 +30,21 @@ class VideoSource:
 		self._cuda_checked = False
 
 	def _ensure_gpu_checked(self):
-		"""Lazy GPU/CUDA check: runs on first access, caches result."""
+		"""Lazy GPU/CUDA-Check beim ersten Zugriff.
+
+		Der kombinierte Check (Config aktiviert + CUDA verfügbar, plus
+		Decode-HWAccel nvdec/cuda) läuft zentral in get_active_gpu_config()
+		und ist dort gecacht; hier wird nur das Ergebnis übernommen.
+		"""
 		if self._cuda_checked:
 			return
 		self._cuda_checked = True
 		if not _GPU_CONFIG_AVAILABLE:
 			return
-		try:
-			self._gpu_config = get_gpu_config()
-			cuda_available, _ = check_cuda_available(timeout=8.0)
-			self._hwaccel_enabled = (cuda_available 
-									 and self._gpu_config.enabled 
-									 and self._gpu_config.decode_hwaccel in ("nvdec", "cuda"))
-		except Exception:
-			self._hwaccel_enabled = False
-			self._gpu_config = None
+		config = get_active_gpu_config()
+		self._gpu_config = config
+		self._hwaccel_enabled = (config is not None
+								 and config.decode_hwaccel in ("nvdec", "cuda"))
 
 	def open(self, path):
 		self.close()
@@ -55,7 +57,7 @@ class VideoSource:
 			hwaccel = self._gpu_config.decode_hwaccel
 			options['hwaccel'] = hwaccel
 			options['hwaccel_device'] = str(self._gpu_config.device_index)
-			logging.getLogger(__name__).info("Opening video with hwaccel: %s on device %d", hwaccel, self._gpu_config.device_index)
+			logger.info("Opening video with hwaccel: %s on device %d", hwaccel, self._gpu_config.device_index)
 		
 		try:
 			self._container = av.open(path, options=options)
@@ -153,7 +155,6 @@ class VideoSource:
 		self._decoder = None
 		self._last_frame = -1
 		self._keyframes = []
-		self._last_arr = None
 		if self._container:
 			self._container.close()
 			self._container = None

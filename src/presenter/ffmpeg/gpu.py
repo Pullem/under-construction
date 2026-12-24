@@ -1,35 +1,24 @@
 """GPU / Hardware-Beschleunigung für FFmpeg-Operationen."""
 
-from ...utils.gpu_config import get_gpu_config, check_cuda_available
+from ...utils.gpu_config import get_active_gpu_config
 
 
 class GPUConfigMixin:
-	"""Stellt GPU-Konfiguration und HWAccel-Argumente bereit."""
+	"""Stellt GPU-Konfiguration und HWAccel-Argumente bereit.
 
-	def __init__(self, *args, **kwargs):
-		super().__init__(*args, **kwargs)
-		self._gpu_config = None
-		self._cuda_available = None  # None = not checked yet
-
-	def _ensure_cuda_checked(self) -> bool:
-		"""Lazy CUDA check: runs on first access, caches result."""
-		if self._cuda_available is None:
-			try:
-				self._gpu_config = get_gpu_config()
-				self._cuda_available, _ = check_cuda_available(timeout=8.0)
-			except Exception as e:
-				self._ffmpeg_log(f"GPU config init failed: {e}")
-				self._gpu_config = None
-				self._cuda_available = False
-		return self._cuda_available
+	Der kombinierte GPU-Check (Config aktiviert + CUDA verfügbar) läuft
+	zentral über get_active_gpu_config() (src/utils/gpu_config.py) und ist
+	dort gecacht; dieser Mixin hält daher keinen eigenen Prüfzustand mehr.
+	"""
 
 	def _get_hwaccel_args(self, for_decode: bool = True) -> list[str]:
-		if not self._ensure_cuda_checked() or not self._gpu_config or not self._gpu_config.enabled:
+		"""HWAccel-Argumente für FFmpeg, wenn GPU aktiv; sonst leere Liste."""
+		config = get_active_gpu_config()
+		if config is None or not for_decode:
 			return []
-		if for_decode:
-			hwaccel = self._gpu_config.decode_hwaccel
-			if hwaccel in ("nvdec", "cuda"):
-				return ["-hwaccel", hwaccel, "-hwaccel_device", str(self._gpu_config.device_index)]
+		if config.decode_hwaccel in ("nvdec", "cuda"):
+			return ["-hwaccel", config.decode_hwaccel,
+					"-hwaccel_device", str(config.device_index)]
 		return []
 
 	def _get_encode_args(self, codec_fmt: str) -> tuple[str, list[str]]:

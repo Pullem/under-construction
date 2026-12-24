@@ -7,7 +7,7 @@ import cv2
 from PyQt6.QtCore import QRunnable, pyqtSignal, QObject
 
 from src.utils.errors import AppError, ErrorCode, analysis_error
-from src.utils.gpu_config import get_gpu_config, check_cuda_available
+from src.utils.gpu_config import get_active_gpu_config
 
 
 logger = logging.getLogger(__name__)
@@ -53,31 +53,15 @@ class CopyMoveWorker(QRunnable):
 		self.sensitivity = sensitivity
 		self.params = SENSITIVITY_PRESETS.get(sensitivity, SENSITIVITY_PRESETS["standard"])
 		self.signals = CopyMoveWorkerSignals()
-		self._gpu_config = None
-		self._cuda_available = None  # None = not checked yet
-		self._init_gpu()
-
-	def _init_gpu(self):
-		"""Load GPU config only. CUDA check is deferred to first use."""
-		try:
-			self._gpu_config = get_gpu_config()
-		except Exception:
-			self._gpu_config = None
-
-	def _ensure_cuda_checked(self) -> bool:
-		"""Lazy CUDA check: runs on first access, caches result."""
-		if self._cuda_available is None:
-			self._cuda_available, _ = check_cuda_available(timeout=8.0)
-		return self._cuda_available
 
 	def _get_sift(self, contrast_threshold):
 		"""Get SIFT detector, using CUDA if available."""
-		if self._ensure_cuda_checked() and self._gpu_config and self._gpu_config.enabled:
+		if get_active_gpu_config() is not None:
 			try:
 				if hasattr(cv2, 'cuda') and cv2.cuda.getCudaEnabledDeviceCount() > 0:
 					return cv2.cuda_SIFT_create(contrastThreshold=contrast_threshold)
-			except Exception:
-				pass
+			except Exception as e:
+				logger.debug("CUDA-SIFT nicht verfügbar, nutze CPU-SIFT: %s", e)
 		return cv2.SIFT_create(contrastThreshold=contrast_threshold)
 
 	def run(self):
@@ -91,7 +75,7 @@ class CopyMoveWorker(QRunnable):
 			sift = self._get_sift(self.params["contrast_threshold"])
 			
 			# Use CUDA GpuMat if CUDA SIFT is available
-			use_cuda = (self._ensure_cuda_checked() and self._gpu_config and self._gpu_config.enabled 
+			use_cuda = (get_active_gpu_config() is not None
 					   and hasattr(sift, 'detectAndComputeAsync'))
 			if use_cuda:
 				gpu_gray = cv2.cuda_GpuMat()

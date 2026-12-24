@@ -179,6 +179,37 @@ def check_cuda_available(timeout: float = 8.0) -> tuple[bool, str | None]:
     return _cuda_check_result
 
 
+def get_active_gpu_config(timeout: float = 8.0) -> GPUConfig | None:
+    """
+    Kombinierter GPU-Check für Consumer: Liefert die GPU-Konfiguration,
+    wenn GPU in der Config aktiviert UND CUDA verfügbar ist; sonst None.
+
+    None bedeutet: CPU-Fallback verwenden (AGENTS.md Abschnitt 20).
+
+    Baut auf den bestehenden Caches von get_gpu_config() und
+    check_cuda_available() auf - der erste Aufruf führt den eigentlichen
+    Check (mit Timeout) aus, alle weiteren Aufrufe sind praktisch
+    kostenlos. Wirft keine Exception.
+
+    Args:
+        timeout: Maximale Wartezeit für den CUDA-Check beim ersten Aufruf.
+
+    Returns:
+        GPUConfig, wenn die GPU genutzt werden soll; None für CPU-Fallback.
+    """
+    try:
+        config = get_gpu_config()
+    except Exception as e:
+        logger.warning("GPU config ungültig, CPU-Fallback: %s", e)
+        return None
+    if not config.enabled:
+        return None
+    cuda_ok, _detail = check_cuda_available(timeout=timeout)
+    if not cuda_ok:
+        return None
+    return config
+
+
 def reset_cuda_check_cache() -> None:
     """Reset the cached CUDA check result. Useful for testing or re-check after config change."""
     global _cuda_check_result
