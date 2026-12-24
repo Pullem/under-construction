@@ -156,9 +156,12 @@ def build_media_tab(view, name, prefix, is_video):
 			("stabilizer", "Stabilizer"),
 		]
 	else:
+		# Quick-Check für Bilder entfallen: Die Stream-Übersicht liefert über
+		# denselben VapourSynth-Pfad bereits alle Quick-Check-Informationen
+		# (Basis-Daten + technische Angaben) zusätzlich zu Duration, Bitrate,
+		# Container-Format und STREAM-INFO (Obermenge, kein Informationsverlust).
 		analyses = [
 			("streams", "Stream-Übersicht"),
-			("quickcheck", "Quick-Check"),
 			("ela", "ELA-Analyse"),
 			("copymove", "Copy-Move"),
 			("resample", "Resampling/Rauschen"),
@@ -366,9 +369,12 @@ def build_bilder_analyses_tab(view):
 	analyses_group = QGroupBox("Analysen")
 	analyses_inner = QVBoxLayout(analyses_group)
 
+	# Quick-Check für Bilder entfallen: Die Stream-Übersicht liefert über
+	# denselben VapourSynth-Pfad bereits alle Quick-Check-Informationen
+	# (Basis-Daten + technische Angaben) zusätzlich zu Duration, Bitrate,
+	# Container-Format und STREAM-INFO (Obermenge, kein Informationsverlust).
 	analyses = [
 		("streams", "Stream-Übersicht"),
-		("quickcheck", "Quick-Check"),
 		("ela", "ELA-Analyse"),
 		("copymove", "Copy-Move"),
 		("resample", "Resampling/Rauschen"),
@@ -550,7 +556,7 @@ def build_bilder_analyses_tab(view):
 	analyses_inner.addLayout(analysis_toolbar)
 	layout.addWidget(analyses_group)
 
-	# Generisches Ergebnis-Feld (Stream-Übersicht, Quick-Check, …) + Bildvorschau daneben
+	# Generisches Ergebnis-Feld (Stream-Übersicht, …) + Bildvorschau daneben
 	bild_result = QPlainTextEdit()
 	bild_result.setReadOnly(True)
 	bild_result.setStyleSheet(
