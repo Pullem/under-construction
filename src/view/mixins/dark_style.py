@@ -123,6 +123,16 @@ class DarkStyleMixin:
 			/* Kompakte Analyse-Buttons (verhindert beschnittene Beschriftungen) */
 			QPushButton#btnAnalysis { padding: 5px 6px; }
 
+			/* ===== Analyse-Parameter-Frames (ELA, Copy-Move, Resampling, JPEG Grid) ===== */
+			QWidget#analysisParamFrame {
+				border: 1px solid #444;
+				border-radius: 6px;
+				background-color: #252525;
+			}
+			QWidget#analysisParamFrame:hover {
+				border-color: #ffa02f;
+			}
+
 			/* ===== Eingabefelder ===== */
 			QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QSpinBox,
 			QDoubleSpinBox, QDateEdit, QTimeEdit {

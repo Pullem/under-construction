@@ -390,13 +390,7 @@ def build_bilder_analyses_tab(view):
 		if mode == "ela":
 			# ELA-Button und Qualitäts-Regler in einem Rahmen gruppieren
 			ela_frame = QWidget()
-			ela_frame.setStyleSheet(
-				"QWidget {"
-				"   border: 2px solid #4a90e2;"
-				"   border-radius: 6px;"
-				"   background-color: #2c3e50;"
-				"}"
-			)
+			ela_frame.setObjectName("analysisParamFrame")
 			ela_layout = QHBoxLayout(ela_frame)
 			ela_layout.setContentsMargins(8, 8, 8, 8)
 			ela_layout.setSpacing(8)
@@ -421,13 +415,7 @@ def build_bilder_analyses_tab(view):
 		elif mode == "copymove":
 			# Copy-Move-Button und Empfindlichkeit in einem Rahmen gruppieren
 			cm_frame = QWidget()
-			cm_frame.setStyleSheet(
-				"QWidget {"
-				"   border: 2px solid #4a90e2;"
-				"   border-radius: 6px;"
-				"   background-color: #2c3e50;"
-				"}"
-			)
+			cm_frame.setObjectName("analysisParamFrame")
 			cm_layout = QHBoxLayout(cm_frame)
 			cm_layout.setContentsMargins(8, 8, 8, 8)
 			cm_layout.setSpacing(8)
@@ -448,13 +436,7 @@ def build_bilder_analyses_tab(view):
 		elif mode == "resample":
 			# Resampling/Rauschen-Button mit Blockgröße und Rausch-Schwelle
 			rs_frame = QWidget()
-			rs_frame.setStyleSheet(
-				"QWidget {"
-				"   border: 2px solid #4a90e2;"
-				"   border-radius: 6px;"
-				"   background-color: #2c3e50;"
-				"}"
-			)
+			rs_frame.setObjectName("analysisParamFrame")
 			rs_layout = QHBoxLayout(rs_frame)
 			rs_layout.setContentsMargins(8, 8, 8, 8)
 			rs_layout.setSpacing(8)
@@ -489,13 +471,7 @@ def build_bilder_analyses_tab(view):
 		elif mode == "jpeggrid":
 			# JPEG-Grid-Button mit Region, Raster-Schwelle und Abweichungs-Ratio
 			jg_frame = QWidget()
-			jg_frame.setStyleSheet(
-				"QWidget {"
-				"   border: 2px solid #4a90e2;"
-				"   border-radius: 6px;"
-				"   background-color: #2c3e50;"
-				"}"
-			)
+			jg_frame.setObjectName("analysisParamFrame")
 			jg_layout = QHBoxLayout(jg_frame)
 			jg_layout.setContentsMargins(8, 8, 8, 8)
 			jg_layout.setSpacing(8)

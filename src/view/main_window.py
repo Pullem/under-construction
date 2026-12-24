@@ -83,6 +83,10 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 		# Baum-Navigation aufbauen
 		self._build_nav_tree()
 
+		# Pfeil-Symbole bei Kategorien dynamisch halten (expandiert = ▼, geklappt = ▶)
+		self.nav_tree.itemExpanded.connect(self._on_category_expanded)
+		self.nav_tree.itemCollapsed.connect(self._on_category_collapsed)
+
 		# Klick im Baum wechselt Stack-Seite (behandelt im Presenter via handle_nav_tab_change;
 		# die View-Verbindung ist bewusst entfernt, damit nur der Presenter navigiert).
 
@@ -118,7 +122,10 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 				item.setData(0, Qt.ItemDataRole.UserRole, stack_idx)
 				self.nav_tree.addTopLevelItem(item)
 			elif isinstance(entry, dict):
-				cat_item = QTreeWidgetItem([entry["name"]])
+				cat_name = entry["name"]
+				expanded = entry.get("expanded", True)
+				arrow = "▼ " if expanded else "▶ "
+				cat_item = QTreeWidgetItem([arrow + cat_name])
 				cat_item.setData(0, Qt.ItemDataRole.UserRole, -1)
 				# Kategorie-Ordner hervorheben: fette weiße Schrift,
 				# Kontrast-Hintergrund (#2d2d2d statt #323232) wirkt wie Rahmen.
@@ -127,7 +134,7 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 				cat_item.setForeground(0, QColor("#ffffff"))
 				cat_item.setBackground(0, QColor("#2d2d2d"))
 				self.nav_tree.addTopLevelItem(cat_item)
-				cat_item.setExpanded(entry.get("expanded", True))
+				cat_item.setExpanded(expanded)
 				for child_name, child_idx in entry.get("children", []):
 					child = QTreeWidgetItem([child_name])
 					child.setData(0, Qt.ItemDataRole.UserRole, child_idx)
@@ -138,3 +145,15 @@ class MainWindowMixin(DarkStyleMixin, FFmpegControlsMixin, SettingsMixin,
 		self.nav_tree.setCurrentItem(
 			self.nav_tree.topLevelItem(0))
 		self.content_stack.setCurrentIndex(0)
+
+	def _on_category_expanded(self, item):
+		"""Pfeil bei Kategorien auf ▼ setzen, wenn expandiert."""
+		text = item.text(0)
+		if text.startswith("▶ "):
+			item.setText(0, "▼ " + text[2:])
+
+	def _on_category_collapsed(self, item):
+		"""Pfeil bei Kategorien auf ▶ setzen, wenn geklappt."""
+		text = item.text(0)
+		if text.startswith("▼ "):
+			item.setText(0, "▶ " + text[2:])
